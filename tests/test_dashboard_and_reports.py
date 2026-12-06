@@ -1,4 +1,4 @@
-"""Tests for Streamlit Dashboard smoke run, anti-slop copy hygiene, and Single-Source-of-Truth reporting."""
+"""Tests for Streamlit Dashboard smoke run, editorial copy hygiene, and Single-Source-of-Truth reporting."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_single_source_of_truth_and_editorial_hygiene() -> None:
         assert token in readme_txt, f"Token '{token}' missing from README.md"
         assert token in pdf_txt, f"Token '{token}' missing from PDF Case Study"
 
-    # Anti-slop & Project-1 visual parity checks
+    # Editorial and cross-project visual parity checks
     assert "workflows/ci.yml/badge.svg" in readme_txt
     assert "```mermaid" in readme_txt
     assert "evidently_drift_report.html)" not in readme_txt

@@ -26,9 +26,7 @@ kaggle.json
 .DS_Store
 Thumbs.db
 
-# Local tooling and private notes
-/.agents/
-/DESIGN.md
+# Local private notes
 /docs/INTERVIEW_GUIDE.md
 
 # Generated HTML reports (keep structured JSON + PNG charts in Git)

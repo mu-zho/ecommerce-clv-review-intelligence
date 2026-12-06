@@ -1,4 +1,4 @@
-.PHONY: install ingest warehouse clv risk nlp drift reports pipeline api dashboard test lint
+.PHONY: install ingest warehouse clv risk nlp drift figures pipeline api dashboard test lint
 
 install:
 	uv sync
@@ -23,10 +23,10 @@ nlp:
 drift:
 	uv run python -m src.monitoring.drift_report
 
-reports:
-	uv run python -m src.reporting.build_reports
+figures:
+	uv run python -m src.reporting.build_figures
 
-pipeline: ingest warehouse clv risk nlp drift reports
+pipeline: ingest warehouse clv risk nlp drift figures
 
 api:
 	uv run uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload

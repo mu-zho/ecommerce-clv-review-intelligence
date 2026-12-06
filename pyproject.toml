@@ -31,13 +31,12 @@ dependencies = [
     "plotly>=5.24.0",
     "matplotlib>=3.9.2",
     "seaborn>=0.13.2",
-    "reportlab>=4.2.5",
-    "pypdf>=5.0.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3.3",
+    "pypdf>=5.0.0",
     "ruff>=0.7.0",
 ]
 
