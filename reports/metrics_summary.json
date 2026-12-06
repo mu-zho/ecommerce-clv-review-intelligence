@@ -1,0 +1,873 @@
+{
+  "ingestion": {
+    "dataset": "olistbr/brazilian-ecommerce",
+    "table_count": 9,
+    "total_csv_mb": 120.34,
+    "total_parquet_mb": 34.46,
+    "zstd_compression_ratio": 3.49,
+    "tables": {
+      "customers": {
+        "csv_file": "olist_customers_dataset.csv",
+        "parquet_file": "customers.parquet",
+        "rows": 99441,
+        "columns": 5,
+        "csv_mb": 8.615,
+        "parquet_mb": 3.925
+      },
+      "geolocation": {
+        "csv_file": "olist_geolocation_dataset.csv",
+        "parquet_file": "geolocation.parquet",
+        "rows": 1000163,
+        "columns": 5,
+        "csv_mb": 58.435,
+        "parquet_mb": 12.397
+      },
+      "order_items": {
+        "csv_file": "olist_order_items_dataset.csv",
+        "parquet_file": "order_items.parquet",
+        "rows": 112650,
+        "columns": 7,
+        "csv_mb": 14.723,
+        "parquet_mb": 3.882
+      },
+      "order_payments": {
+        "csv_file": "olist_order_payments_dataset.csv",
+        "parquet_file": "order_payments.parquet",
+        "rows": 103886,
+        "columns": 5,
+        "csv_mb": 5.51,
+        "parquet_mb": 2.18
+      },
+      "order_reviews": {
+        "csv_file": "olist_order_reviews_dataset.csv",
+        "parquet_file": "order_reviews.parquet",
+        "rows": 99224,
+        "columns": 7,
+        "csv_mb": 13.782,
+        "parquet_mb": 5.325
+      },
+      "orders": {
+        "csv_file": "olist_orders_dataset.csv",
+        "parquet_file": "orders.parquet",
+        "rows": 99441,
+        "columns": 8,
+        "csv_mb": 16.837,
+        "parquet_mb": 5.849
+      },
+      "products": {
+        "csv_file": "olist_products_dataset.csv",
+        "parquet_file": "products.parquet",
+        "rows": 32951,
+        "columns": 9,
+        "csv_mb": 2.269,
+        "parquet_mb": 0.822
+      },
+      "sellers": {
+        "csv_file": "olist_sellers_dataset.csv",
+        "parquet_file": "sellers.parquet",
+        "rows": 3095,
+        "columns": 4,
+        "csv_mb": 0.167,
+        "parquet_mb": 0.074
+      },
+      "category_translation": {
+        "csv_file": "product_category_name_translation.csv",
+        "parquet_file": "category_translation.parquet",
+        "rows": 71,
+        "columns": 2,
+        "csv_mb": 0.002,
+        "parquet_mb": 0.003
+      }
+    },
+    "downloaded_now": false
+  },
+  "data_quality": {
+    "pandera_validation": {
+      "orders": "passed",
+      "customers": "passed",
+      "order_items": "passed",
+      "order_payments": "passed",
+      "order_reviews": "passed",
+      "products": "passed",
+      "sellers": "passed",
+      "category_translation": "passed"
+    },
+    "orders_total": 99441,
+    "duplicate_order_ids": 0,
+    "unique_customer_ids": 99441,
+    "unique_customer_unique_ids": 96096,
+    "orders_per_unique_customer_avg": 1.0348,
+    "customer_join_integrity_pct": 100.0,
+    "unmatched_customer_joins": 0,
+    "timestamp_anomalies": {
+      "delivered_before_purchase": 0,
+      "approved_before_purchase": 0,
+      "delivered_before_carrier": 23,
+      "carrier_before_purchase": 166
+    },
+    "reviews_audit": {
+      "total_review_rows": 99224,
+      "unique_reviewed_orders": 98673,
+      "extra_multi_review_rows": 551,
+      "duplicate_review_ids": 814
+    },
+    "products_category_audit": {
+      "total_products": 32951,
+      "null_portuguese_category_products": 610,
+      "untranslated_in_csv_categories": [
+        "portateis_cozinha_e_preparadores_de_alimentos",
+        "pc_gamer"
+      ],
+      "resolved_via_explicit_fallback": [
+        "portateis_cozinha_e_preparadores_de_alimentos",
+        "pc_gamer"
+      ]
+    },
+    "geolocation_audit": {
+      "raw_rows": 1000163,
+      "unique_zip_prefixes": 19015,
+      "out_of_brazil_bounds_rows": 42
+    }
+  },
+  "warehouse": {
+    "duckdb_path": "data/warehouse/olist.duckdb",
+    "star_schema_table_counts": {
+      "dim_geolocation": 19010,
+      "dim_customers": 99441,
+      "dim_sellers": 3095,
+      "dim_products": 32951,
+      "dim_reviews": 98673,
+      "fact_orders": 99441
+    },
+    "geolocation_dedup_zips": 19010,
+    "mart_rows": 99441,
+    "reviewed_orders": 98673,
+    "bad_review_orders": 14475,
+    "median_haversine_km": 433.72,
+    "geo_missing_orders": 1265,
+    "pre_dispatch_feature_count": 32
+  },
+  "clv": {
+    "customer_key": "customer_unique_id",
+    "total_unique_customers": 94990,
+    "repeat_customers": 2888,
+    "repeat_customer_rate_pct": 3.04,
+    "total_realized_revenue_brl": 15739481.25,
+    "avg_customer_ltv_realized_brl": 165.7,
+    "cohort_avg_m1_retention_pct": 0.45,
+    "cohort_avg_m3_retention_pct": 0.26,
+    "rfm_segments": [
+      {
+        "segment": "One-Time High-Value",
+        "customers": 14683,
+        "customer_share_pct": 15.46,
+        "revenue_brl": 5665417.45,
+        "revenue_share_pct": 35.99,
+        "avg_spend_brl": 385.85,
+        "avg_orders": 1.0
+      },
+      {
+        "segment": "Hibernating",
+        "customers": 30505,
+        "customer_share_pct": 32.11,
+        "revenue_brl": 4983742.37,
+        "revenue_share_pct": 31.66,
+        "avg_spend_brl": 163.37,
+        "avg_orders": 1.0
+      },
+      {
+        "segment": "At-Risk",
+        "customers": 23963,
+        "customer_share_pct": 25.23,
+        "revenue_brl": 2135598.27,
+        "revenue_share_pct": 13.57,
+        "avg_spend_brl": 89.12,
+        "avg_orders": 1.0
+      },
+      {
+        "segment": "Recent One-Time",
+        "customers": 22951,
+        "customer_share_pct": 24.16,
+        "revenue_brl": 2064137.21,
+        "revenue_share_pct": 13.11,
+        "avg_spend_brl": 89.94,
+        "avg_orders": 1.0
+      },
+      {
+        "segment": "Loyal Repeat",
+        "customers": 2210,
+        "customer_share_pct": 2.33,
+        "revenue_brl": 596598.24,
+        "revenue_share_pct": 3.79,
+        "avg_spend_brl": 269.95,
+        "avg_orders": 2.08
+      },
+      {
+        "segment": "Champions",
+        "customers": 678,
+        "customer_share_pct": 0.71,
+        "revenue_brl": 293987.71,
+        "revenue_share_pct": 1.87,
+        "avg_spend_brl": 433.61,
+        "avg_orders": 2.22
+      }
+    ],
+    "holdout_validation": {
+      "calibration_end": "2018-02-28",
+      "holdout_end": "2018-08-31",
+      "calibration_customers": 56630,
+      "calibration_repeat_customers": 1012,
+      "freq_monetary_corr": -0.0002,
+      "bgnbd_converged": true,
+      "gg_converged": true,
+      "bgnbd_params": {
+        "r": 0.0177,
+        "alpha": 9.8304,
+        "a": 2.027,
+        "b": 0.419
+      },
+      "gg_params": {
+        "p": 4.3235,
+        "q": 3.4128,
+        "gamma": 84.7389
+      },
+      "actual_holdout_orders": 721,
+      "predicted_holdout_orders": 792.6,
+      "orders_aggregate_bias_pct": 9.92,
+      "actual_holdout_revenue_brl": 107066.0,
+      "predicted_holdout_revenue_brl": 123367.82,
+      "revenue_aggregate_bias_pct": 15.23,
+      "customer_mae_revenue_brl": 3.98,
+      "customer_rmse_revenue_brl": 24.87,
+      "top10_clv_capture_share_pct": 21.39,
+      "top10_naive_spend_capture_share_pct": 14.42
+    },
+    "forward_180d_projection": {
+      "horizon_days": 180,
+      "projected_total_180d_revenue_brl": 152113.88,
+      "avg_pred_180d_clv_brl": 1.6,
+      "avg_prob_alive": 0.9804
+    }
+  },
+  "risk_model": {
+    "temporal_splits": {
+      "train_end": "2018-03-01",
+      "val_end": "2018-05-01",
+      "train_rows": 58911,
+      "val_rows": 14031,
+      "test_rows": 25731,
+      "train_bad_review_rate_pct": 15.38,
+      "val_bad_review_rate_pct": 17.96,
+      "test_bad_review_rate_pct": 11.25
+    },
+    "model_comparison_val": {
+      "LightGBM": {
+        "roc_auc": 0.6537,
+        "pr_auc": 0.3095,
+        "brier": 0.1399,
+        "logloss": 0.4481
+      },
+      "XGBoost": {
+        "roc_auc": 0.6499,
+        "pr_auc": 0.3054,
+        "brier": 0.1402,
+        "logloss": 0.4491
+      },
+      "winner": "LightGBM"
+    },
+    "calibration_selection_val": {
+      "selected_method": "raw",
+      "candidates": {
+        "raw": {
+          "val_select_ece": 0.03342,
+          "val_select_brier": 0.10947
+        },
+        "platt": {
+          "val_select_ece": 0.0974,
+          "val_select_brier": 0.11818
+        },
+        "isotonic": {
+          "val_select_ece": 0.09927,
+          "val_select_brier": 0.11951
+        }
+      }
+    },
+    "holdout_test_metrics": {
+      "roc_auc": 0.6391,
+      "pr_auc": 0.2429,
+      "base_bad_review_rate": 0.1125,
+      "lift_at_top_10_pct": 2.49,
+      "lift_at_top_20_pct": 1.88,
+      "brier_raw": 0.09568,
+      "brier_calibrated": 0.09568,
+      "ece_raw": 0.02985,
+      "ece_calibrated": 0.02985,
+      "ece_reduction_pct": 0.0
+    },
+    "top_10_shap_features": [
+      {
+        "feature": "seller_hist_bad_review_rate_smoothed",
+        "label": "Seller Historical Bad-Review Rate (As-Of)",
+        "mean_abs_shap": 0.17744
+      },
+      {
+        "feature": "purchase_month",
+        "label": "Purchase Month",
+        "mean_abs_shap": 0.16653
+      },
+      {
+        "feature": "n_items",
+        "label": "Total Items in Order",
+        "mean_abs_shap": 0.12383
+      },
+      {
+        "feature": "customer_state",
+        "label": "Customer State",
+        "mean_abs_shap": 0.0917
+      },
+      {
+        "feature": "seller_hist_late_rate_smoothed",
+        "label": "Seller Historical Late Rate (As-Of)",
+        "mean_abs_shap": 0.07446
+      },
+      {
+        "feature": "total_freight",
+        "label": "Shipping Freight Fee (BRL)",
+        "mean_abs_shap": 0.04869
+      },
+      {
+        "feature": "total_price",
+        "label": "Order Merchandise Value (BRL)",
+        "mean_abs_shap": 0.04708
+      },
+      {
+        "feature": "estimated_lead_time_days",
+        "label": "Promised Delivery Lead Time (Days)",
+        "mean_abs_shap": 0.0449
+      },
+      {
+        "feature": "haversine_km",
+        "label": "Seller-to-Customer Distance (km)",
+        "mean_abs_shap": 0.04008
+      },
+      {
+        "feature": "primary_category_en",
+        "label": "Product Category",
+        "mean_abs_shap": 0.03856
+      }
+    ]
+  },
+  "intervention": {
+    "unit_economics": {
+      "currency": "BRL",
+      "gross_margin_rate": 0.22,
+      "bad_review_direct_loss_rate": 0.3,
+      "reputation_churn_multiplier": 0.35,
+      "zone1_cs_cost_brl": 2.5,
+      "zone1_mitigation_rate": 0.18,
+      "zone2_voucher_logistics_cost_brl": 18.0,
+      "zone2_mitigation_rate": 0.42,
+      "max_total_intervention_rate": 0.25,
+      "max_zone2_intervention_rate": 0.08
+    },
+    "optimized_thresholds": {
+      "t_low": 0.1961,
+      "t_high": 0.4834
+    },
+    "validation_policy": {
+      "t_low": 0.1961,
+      "t_high": 0.4834,
+      "n_orders": 14031,
+      "zone0_no_action_count": 10662,
+      "zone1_cs_alert_count": 3228,
+      "zone2_voucher_priority_count": 141,
+      "zone1_share_pct": 23.01,
+      "zone2_share_pct": 1.0,
+      "total_intervened_share_pct": 24.01,
+      "baseline_expected_loss_brl": 165573.54,
+      "intervention_cost_brl": 10608.0,
+      "expected_gross_savings_brl": 18695.33,
+      "expected_net_benefit_brl": 8087.33,
+      "expected_roi_pct": 76.24
+    },
+    "holdout_test_policy": {
+      "t_low": 0.1961,
+      "t_high": 0.4834,
+      "n_orders": 25731,
+      "zone0_no_action_count": 21721,
+      "zone1_cs_alert_count": 3788,
+      "zone2_voucher_priority_count": 222,
+      "zone1_share_pct": 14.72,
+      "zone2_share_pct": 0.86,
+      "total_intervened_share_pct": 15.58,
+      "baseline_expected_loss_brl": 266260.84,
+      "intervention_cost_brl": 13466.0,
+      "expected_gross_savings_brl": 26295.38,
+      "expected_net_benefit_brl": 12829.38,
+      "expected_roi_pct": 95.27,
+      "realized_gross_savings_brl": 23497.03,
+      "realized_net_benefit_brl": 10031.03,
+      "realized_roi_pct": 74.49
+    },
+    "random_baseline_test": {
+      "intervention_cost_brl": 13466.0,
+      "realized_gross_savings_brl": 6403.07,
+      "realized_net_benefit_brl": -7062.93,
+      "realized_roi_pct": -52.45
+    },
+    "net_lift_over_random_brl": 17093.96,
+    "sensitivity_scenarios": [
+      {
+        "scenario": "Conservative (-25% uplift, +15% cost)",
+        "expected_net_benefit_brl": 4235.64,
+        "realized_net_benefit_brl": 2136.88,
+        "realized_roi_pct": 13.8
+      },
+      {
+        "scenario": "Base Case (Config Default)",
+        "expected_net_benefit_brl": 12829.38,
+        "realized_net_benefit_brl": 10031.03,
+        "realized_roi_pct": 74.49
+      },
+      {
+        "scenario": "Optimistic (+20% uplift, -10% cost)",
+        "expected_net_benefit_brl": 19435.06,
+        "realized_net_benefit_brl": 16077.04,
+        "realized_roi_pct": 132.66
+      }
+    ]
+  },
+  "nlp": {
+    "total_reviewed_orders": 98673,
+    "reviews_with_text": 42229,
+    "text_coverage_pct": 42.8,
+    "total_bad_reviews_all": 14475,
+    "total_revenue_at_risk_all_brl": 2762830.03,
+    "bad_reviews_with_text": 10908,
+    "revenue_at_risk_with_text_brl": 2161551.68,
+    "nmf_topics": [
+      {
+        "topic_id": 0,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "bom",
+          "bom produto",
+          "produto bom",
+          "produto",
+          "bom bom",
+          "bom recomendo",
+          "recomendo bom",
+          "bom entrega"
+        ]
+      },
+      {
+        "topic_id": 1,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "prazo",
+          "antes",
+          "antes prazo",
+          "chegou",
+          "chegou antes",
+          "produto",
+          "entregue",
+          "produto chegou"
+        ]
+      },
+      {
+        "topic_id": 2,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "otimo",
+          "otimo produto",
+          "produto",
+          "produto otimo",
+          "otimo otimo",
+          "recomendo otimo",
+          "otimo atendimento",
+          "atendimento"
+        ]
+      },
+      {
+        "topic_id": 3,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "recomendo",
+          "super recomendo",
+          "super",
+          "recomendo produto",
+          "bom recomendo",
+          "loja",
+          "recomendo loja",
+          "recomendo bom"
+        ]
+      },
+      {
+        "topic_id": 4,
+        "mapped_category": "Late Delivery / Logistics Delay",
+        "top_terms": [
+          "nao",
+          "recebi",
+          "nao recebi",
+          "produto",
+          "recebi produto",
+          "ainda",
+          "ainda nao",
+          "produto nao"
+        ]
+      },
+      {
+        "topic_id": 5,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "excelente",
+          "excelente produto",
+          "produto excelente",
+          "produto",
+          "excelente qualidade",
+          "qualidade",
+          "excelente recomendo",
+          "atendimento"
+        ]
+      },
+      {
+        "topic_id": 6,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "entrega",
+          "rapida",
+          "entrega rapida",
+          "produto",
+          "super",
+          "otima",
+          "qualidade",
+          "entrega super"
+        ]
+      },
+      {
+        "topic_id": 7,
+        "mapped_category": "Positive Praise / Satisfied",
+        "top_terms": [
+          "ok",
+          "ok ok",
+          "boa",
+          "certo",
+          "produto ok",
+          "prazo ok",
+          "ok produto",
+          "dentro"
+        ]
+      }
+    ],
+    "root_cause_breakdown": [
+      {
+        "root_cause": "Late Delivery / Logistics Delay",
+        "bad_reviews": 9849,
+        "bad_review_share_pct": 90.29,
+        "revenue_at_risk_brl": 1976923.17,
+        "revenue_at_risk_share_pct": 91.46,
+        "avg_order_value_brl": 200.72
+      },
+      {
+        "root_cause": "Product Quality / Expectation Mismatch",
+        "bad_reviews": 473,
+        "bad_review_share_pct": 4.34,
+        "revenue_at_risk_brl": 62188.72,
+        "revenue_at_risk_share_pct": 2.88,
+        "avg_order_value_brl": 131.48
+      },
+      {
+        "root_cause": "Wrong or Missing Item",
+        "bad_reviews": 208,
+        "bad_review_share_pct": 1.91,
+        "revenue_at_risk_brl": 47279.09,
+        "revenue_at_risk_share_pct": 2.19,
+        "avg_order_value_brl": 227.3
+      },
+      {
+        "root_cause": "Poor Communication / Order Cancellation",
+        "bad_reviews": 138,
+        "bad_review_share_pct": 1.27,
+        "revenue_at_risk_brl": 29602.55,
+        "revenue_at_risk_share_pct": 1.37,
+        "avg_order_value_brl": 214.51
+      },
+      {
+        "root_cause": "Positive Praise / Satisfied",
+        "bad_reviews": 140,
+        "bad_review_share_pct": 1.28,
+        "revenue_at_risk_brl": 26048.02,
+        "revenue_at_risk_share_pct": 1.21,
+        "avg_order_value_brl": 186.06
+      },
+      {
+        "root_cause": "Damaged or Defective Product",
+        "bad_reviews": 100,
+        "bad_review_share_pct": 0.92,
+        "revenue_at_risk_brl": 19510.13,
+        "revenue_at_risk_share_pct": 0.9,
+        "avg_order_value_brl": 195.1
+      }
+    ],
+    "top_5_states_at_risk": [
+      {
+        "state": "SP",
+        "bad_reviews": 3979,
+        "revenue_at_risk_brl": 699653.62
+      },
+      {
+        "state": "RJ",
+        "bad_reviews": 1950,
+        "revenue_at_risk_brl": 379964.98
+      },
+      {
+        "state": "MG",
+        "bad_reviews": 1169,
+        "revenue_at_risk_brl": 227413.41
+      },
+      {
+        "state": "PR",
+        "bad_reviews": 467,
+        "revenue_at_risk_brl": 105021.2
+      },
+      {
+        "state": "RS",
+        "bad_reviews": 528,
+        "revenue_at_risk_brl": 104065.47
+      }
+    ],
+    "top_5_categories_at_risk": [
+      {
+        "category": "bed_bath_table",
+        "bad_reviews": 1150,
+        "revenue_at_risk_brl": 179619.01
+      },
+      {
+        "category": "computers_accessories",
+        "bad_reviews": 824,
+        "revenue_at_risk_brl": 164846.47
+      },
+      {
+        "category": "watches_gifts",
+        "bad_reviews": 650,
+        "revenue_at_risk_brl": 160121.28
+      },
+      {
+        "category": "sports_leisure",
+        "bad_reviews": 747,
+        "revenue_at_risk_brl": 148530.48
+      },
+      {
+        "category": "unknown",
+        "bad_reviews": 659,
+        "revenue_at_risk_brl": 141356.91
+      }
+    ],
+    "top_5_worst_sellers": [
+      {
+        "seller_id": "7c67e1448b00f6e969d365cea6b010ab",
+        "total_orders": 975,
+        "bad_orders": 253,
+        "bad_review_rate_pct": 25.95,
+        "revenue_at_risk_brl": 71680.71,
+        "top_root_cause": "Late Delivery / Logistics Delay"
+      },
+      {
+        "seller_id": "4a3ca9315b744ce9f8e9374361493884",
+        "total_orders": 1735,
+        "bad_orders": 320,
+        "bad_review_rate_pct": 18.44,
+        "revenue_at_risk_brl": 46499.1,
+        "top_root_cause": "Late Delivery / Logistics Delay"
+      },
+      {
+        "seller_id": "5dceca129747e92ff8ef7a997dc4f8ca",
+        "total_orders": 319,
+        "bad_orders": 63,
+        "bad_review_rate_pct": 19.75,
+        "revenue_at_risk_brl": 39276.94,
+        "top_root_cause": "Late Delivery / Logistics Delay"
+      },
+      {
+        "seller_id": "1025f0e2d44d7041d6cf58b6550e0bfa",
+        "total_orders": 890,
+        "bad_orders": 150,
+        "bad_review_rate_pct": 16.85,
+        "revenue_at_risk_brl": 32608.98,
+        "top_root_cause": "Late Delivery / Logistics Delay"
+      },
+      {
+        "seller_id": "4869f7a5dfa277a7dca6462dcf3b52b2",
+        "total_orders": 1114,
+        "bad_orders": 144,
+        "bad_review_rate_pct": 12.93,
+        "revenue_at_risk_brl": 31480.58,
+        "top_root_cause": "Late Delivery / Logistics Delay"
+      }
+    ]
+  },
+  "monitoring": {
+    "reference_window": "< 2018-03-01",
+    "current_window": ">= 2018-05-01",
+    "reference_rows": 58911,
+    "current_rows": 25731,
+    "monitored_columns": 19,
+    "drifted_columns_count": 7,
+    "drift_share_pct": 36.84,
+    "html_report_path": "reports/evidently_drift_report.html",
+    "column_drifts": [
+      {
+        "column": "seller_hist_late_rate_smoothed",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.83401,
+        "drifted": true,
+        "shift_summary": "0.059 -> 0.091"
+      },
+      {
+        "column": "seller_hist_orders",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.62966,
+        "drifted": true,
+        "shift_summary": "121.226 -> 247.763"
+      },
+      {
+        "column": "estimated_lead_time_days",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.49472,
+        "drifted": true,
+        "shift_summary": "25.053 -> 21.303"
+      },
+      {
+        "column": "seller_hist_bad_review_rate_smoothed",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.2835,
+        "drifted": true,
+        "shift_summary": "0.128 -> 0.145"
+      },
+      {
+        "column": "primary_category_en",
+        "method": "Jensen-Shannon distance",
+        "threshold": 0.1,
+        "stat_value": 0.16414,
+        "drifted": true,
+        "shift_summary": "top: bed_bath_table -> health_beauty"
+      },
+      {
+        "column": "total_freight",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.15336,
+        "drifted": true,
+        "shift_summary": "21.758 -> 24.063"
+      },
+      {
+        "column": "predicted_bad_review_risk",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.11448,
+        "drifted": true,
+        "shift_summary": "0.154 -> 0.142"
+      },
+      {
+        "column": "haversine_km",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.09325,
+        "drifted": false,
+        "shift_summary": "617.74 -> 562.67"
+      },
+      {
+        "column": "seller_state",
+        "method": "Jensen-Shannon distance",
+        "threshold": 0.1,
+        "stat_value": 0.07805,
+        "drifted": false,
+        "shift_summary": "top: SP -> SP"
+      },
+      {
+        "column": "payment_installments",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.06377,
+        "drifted": false,
+        "shift_summary": "3.0 -> 2.823"
+      },
+      {
+        "column": "total_weight_g",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.06136,
+        "drifted": false,
+        "shift_summary": "2434.026 -> 2139.886"
+      },
+      {
+        "column": "primary_payment_type",
+        "method": "Jensen-Shannon distance",
+        "threshold": 0.1,
+        "stat_value": 0.05463,
+        "drifted": false,
+        "shift_summary": "top: credit_card -> credit_card"
+      },
+      {
+        "column": "is_cross_state",
+        "method": "Jensen-Shannon distance",
+        "threshold": 0.1,
+        "stat_value": 0.05356,
+        "drifted": false,
+        "shift_summary": "0.669 -> 0.596"
+      },
+      {
+        "column": "customer_state",
+        "method": "Jensen-Shannon distance",
+        "threshold": 0.1,
+        "stat_value": 0.0534,
+        "drifted": false,
+        "shift_summary": "top: SP -> SP"
+      },
+      {
+        "column": "freight_to_price_ratio",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.035,
+        "drifted": false,
+        "shift_summary": "0.302 -> 0.312"
+      },
+      {
+        "column": "total_payment_value",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.03202,
+        "drifted": false,
+        "shift_summary": "158.207 -> 164.753"
+      },
+      {
+        "column": "approval_lag_hours",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.03118,
+        "drifted": false,
+        "shift_summary": "10.303 -> 9.923"
+      },
+      {
+        "column": "total_price",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.02642,
+        "drifted": false,
+        "shift_summary": "134.422 -> 139.362"
+      },
+      {
+        "column": "n_items",
+        "method": "Wasserstein distance (normed)",
+        "threshold": 0.1,
+        "stat_value": 0.01835,
+        "drifted": false,
+        "shift_summary": "1.128 -> 1.134"
+      }
+    ]
+  }
+}

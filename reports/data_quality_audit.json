@@ -1,0 +1,48 @@
+{
+  "pandera_validation": {
+    "orders": "passed",
+    "customers": "passed",
+    "order_items": "passed",
+    "order_payments": "passed",
+    "order_reviews": "passed",
+    "products": "passed",
+    "sellers": "passed",
+    "category_translation": "passed"
+  },
+  "orders_total": 99441,
+  "duplicate_order_ids": 0,
+  "unique_customer_ids": 99441,
+  "unique_customer_unique_ids": 96096,
+  "orders_per_unique_customer_avg": 1.0348,
+  "customer_join_integrity_pct": 100.0,
+  "unmatched_customer_joins": 0,
+  "timestamp_anomalies": {
+    "delivered_before_purchase": 0,
+    "approved_before_purchase": 0,
+    "delivered_before_carrier": 23,
+    "carrier_before_purchase": 166
+  },
+  "reviews_audit": {
+    "total_review_rows": 99224,
+    "unique_reviewed_orders": 98673,
+    "extra_multi_review_rows": 551,
+    "duplicate_review_ids": 814
+  },
+  "products_category_audit": {
+    "total_products": 32951,
+    "null_portuguese_category_products": 610,
+    "untranslated_in_csv_categories": [
+      "portateis_cozinha_e_preparadores_de_alimentos",
+      "pc_gamer"
+    ],
+    "resolved_via_explicit_fallback": [
+      "portateis_cozinha_e_preparadores_de_alimentos",
+      "pc_gamer"
+    ]
+  },
+  "geolocation_audit": {
+    "raw_rows": 1000163,
+    "unique_zip_prefixes": 19015,
+    "out_of_brazil_bounds_rows": 42
+  }
+}
