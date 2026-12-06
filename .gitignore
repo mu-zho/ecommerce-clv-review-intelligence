@@ -1,0 +1,32 @@
+# Raw & processed data (never commit large datasets)
+/data/raw/
+/data/parquet/
+/data/warehouse/
+/data/processed/
+
+# Models & tracking artifacts (anchored to repo root so src/models/ is tracked)
+/models/
+/mlruns/
+/mlartifacts/
+
+# Python / uv / test / lint caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets & OS files
+.env
+.env.*
+kaggle.json
+.DS_Store
+Thumbs.db
+
+# Local tooling and private notes
+/.agents/
+/DESIGN.md
+/docs/INTERVIEW_GUIDE.md

@@ -1,0 +1,57 @@
+project:
+  name: "E-Commerce CLV, Churn & Review Root-Cause Intelligence Engine"
+  dataset: "olistbr/brazilian-ecommerce"
+  currency: "BRL"
+
+paths:
+  raw_dir: "data/raw"
+  parquet_dir: "data/parquet"
+  warehouse_db: "data/warehouse/olist.duckdb"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  reports_dir: "reports"
+  figures_dir: "reports/figures"
+  metrics_summary_path: "reports/metrics_summary.json"
+  data_quality_audit_path: "reports/data_quality_audit.json"
+  drift_report_path: "reports/evidently_drift_report.html"
+  mlflow_tracking_uri: "mlruns"
+
+temporal_splits:
+  train_end: "2018-03-01"
+  val_end: "2018-05-01"
+
+clv:
+  calibration_end: "2018-02-28"
+  holdout_end: "2018-08-31"
+  penalizer_coef: 0.0001
+  forecast_horizon_days: 180
+  discount_rate_monthly: 0.01
+
+risk_model:
+  random_seed: 42
+  optuna_trials: 15
+  bad_review_threshold: 2
+  seller_prior_weight: 5.0
+  mlflow_experiment: "olist_predispatch_bad_review_risk"
+
+intervention:
+  currency: "BRL"
+  gross_margin_rate: 0.22
+  bad_review_direct_loss_rate: 0.30
+  reputation_churn_multiplier: 0.35
+  zone1_cs_cost_brl: 2.50
+  zone1_mitigation_rate: 0.18
+  zone2_voucher_logistics_cost_brl: 18.00
+  zone2_mitigation_rate: 0.42
+  max_total_intervention_rate: 0.25
+  max_zone2_intervention_rate: 0.08
+
+nlp:
+  max_features: 3000
+  min_df: 10
+  n_topics: 8
+  min_seller_orders_for_ranking: 20
+  random_seed: 42
+
+monitoring:
+  drift_stattest_threshold: 0.05
