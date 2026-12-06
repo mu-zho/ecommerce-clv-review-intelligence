@@ -13,11 +13,12 @@ from src.models.intervention_engine import (
     optimize_thresholds,
 )
 from src.models.risk_model import compute_ece, extract_top_shap_reasons
-from src.utils.config import load_config, resolve_path
+from src.utils.config import load_config, load_metrics_summary, resolve_path
 
 CFG = load_config()
 BUNDLE_PATH = resolve_path(CFG["paths"]["models_dir"]) / "risk_model_bundle.joblib"
-TEST_PREDS_PATH = resolve_path(CFG["paths"]["processed_dir"]) / "test_risk_predictions.parquet"
+_LOCAL_PREDS = resolve_path(CFG["paths"]["processed_dir"]) / "test_risk_predictions.parquet"
+TEST_PREDS_PATH = _LOCAL_PREDS if _LOCAL_PREDS.exists() else resolve_path("app/data/test_risk_predictions.parquet")
 
 
 def test_compute_ece_zero_for_perfect_predictions() -> None:
@@ -59,9 +60,16 @@ def test_extract_top_shap_reasons_returns_five_items() -> None:
     assert reasons[0]["direction"] == "increases_risk"
 
 
-@pytest.mark.skipif(not (BUNDLE_PATH.exists() and TEST_PREDS_PATH.exists()), reason="Risk outputs not yet built")
 def test_holdout_predictions_calibrated_and_roi_positive() -> None:
-    bundle = joblib.load(BUNDLE_PATH)
+    if BUNDLE_PATH.exists():
+        bundle = joblib.load(BUNDLE_PATH)
+        t_low = float(bundle["t_low"])
+        t_high = float(bundle["t_high"])
+    else:
+        opt_t = load_metrics_summary()["intervention"]["optimized_thresholds"]
+        t_low = float(opt_t["t_low"])
+        t_high = float(opt_t["t_high"])
+
     df = pd.read_parquet(TEST_PREDS_PATH)
     assert df["pred_prob_calibrated"].between(0.0, 1.0).all()
     ece = compute_ece(df["is_bad_review"].to_numpy(), df["pred_prob_calibrated"].to_numpy())
@@ -70,8 +78,8 @@ def test_holdout_predictions_calibrated_and_roi_positive() -> None:
     res = evaluate_policy(
         df["pred_prob_calibrated"].to_numpy(),
         df["total_payment_value"].to_numpy(),
-        float(bundle["t_low"]),
-        float(bundle["t_high"]),
+        t_low,
+        t_high,
         CFG["intervention"],
         y_true=df["is_bad_review"].to_numpy(),
     )

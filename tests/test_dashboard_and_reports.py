@@ -1,8 +1,7 @@
-"""Tests for Streamlit Dashboard smoke run and Single-Source-of-Truth report consistency."""
+"""Tests for Streamlit Dashboard smoke run, anti-slop copy hygiene, and Single-Source-of-Truth reporting."""
 
 from __future__ import annotations
 
-import pytest
 from pypdf import PdfReader
 from streamlit.testing.v1 import AppTest
 
@@ -12,11 +11,9 @@ CFG = load_config()
 METRICS_PATH = resolve_path(CFG["paths"]["metrics_summary_path"])
 PDF_PATH = resolve_path("docs/Ecommerce_CLV_Review_Case_Study.pdf")
 README_PATH = resolve_path("README.md")
-DRIFT_HTML_PATH = resolve_path(CFG["paths"]["drift_report_path"])
-REPORTS_READY = METRICS_PATH.exists() and PDF_PATH.exists() and README_PATH.exists()
+DRIFT_FIG_PATH = resolve_path(CFG["paths"]["figures_dir"]) / "temporal_drift_summary.png"
 
 
-@pytest.mark.skipif(not REPORTS_READY, reason="Dashboard/report artifacts not yet generated")
 def test_streamlit_dashboard_renders_without_exception() -> None:
     at = AppTest.from_file(str(resolve_path("app/dashboard.py")))
     at.run(timeout=30)
@@ -24,27 +21,29 @@ def test_streamlit_dashboard_renders_without_exception() -> None:
     assert len(at.tabs) == 4
 
 
-@pytest.mark.skipif(not REPORTS_READY, reason="Report artifacts not yet generated")
 def test_metrics_summary_json_has_all_required_sections() -> None:
     m = load_metrics_summary(METRICS_PATH)
     for key in ["ingestion", "data_quality", "warehouse", "clv", "risk_model", "intervention", "nlp", "monitoring"]:
         assert key in m, f"Missing section '{key}' in metrics_summary.json"
-    assert DRIFT_HTML_PATH.exists()
+    mon = m["monitoring"]
+    for drift_key in ["monitored_columns", "drifted_columns_count", "drift_share_pct", "column_drifts"]:
+        assert drift_key in mon, f"Missing monitoring key '{drift_key}'"
+    assert len(mon["column_drifts"]) == mon["monitored_columns"]
+    assert DRIFT_FIG_PATH.is_file()
 
 
-@pytest.mark.skipif(not REPORTS_READY, reason="PDF not yet generated")
 def test_executive_pdf_has_exact_11_pages() -> None:
     reader = PdfReader(str(PDF_PATH))
     assert len(reader.pages) == 11
 
 
-@pytest.mark.skipif(not REPORTS_READY, reason="Reports not yet generated")
-def test_single_source_of_truth_consistency_across_json_readme_and_pdf() -> None:
+def test_single_source_of_truth_and_editorial_hygiene() -> None:
     m = load_metrics_summary(METRICS_PATH)
     readme_txt = README_PATH.read_text(encoding="utf-8")
     pdf_txt = "\n".join(page.extract_text() or "" for page in PdfReader(str(PDF_PATH)).pages)
 
     required_tokens = [
+        "Rifqi Sirojul Muzhoffar (mu-zho)",
         f"{m['data_quality']['orders_total']:,}",
         f"{m['clv']['total_unique_customers']:,}",
         f"{m['clv']['repeat_customer_rate_pct']:.2f}%",
@@ -57,3 +56,11 @@ def test_single_source_of_truth_consistency_across_json_readme_and_pdf() -> None
     for token in required_tokens:
         assert token in readme_txt, f"Token '{token}' missing from README.md"
         assert token in pdf_txt, f"Token '{token}' missing from PDF Case Study"
+
+    # Anti-slop & Project-1 visual parity checks
+    assert "workflows/ci.yml/badge.svg" in readme_txt
+    assert "```mermaid" in readme_txt
+    assert "evidently_drift_report.html)" not in readme_txt
+    for forbidden in ("End-to-end", "end-to-end", "Production-grade", "production-grade", "\u2014"):
+        assert forbidden not in readme_txt, f"Forbidden copy token '{forbidden}' in README.md"
+        assert forbidden not in pdf_txt, f"Forbidden copy token '{forbidden}' in PDF Case Study"

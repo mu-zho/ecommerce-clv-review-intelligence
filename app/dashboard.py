@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -454,6 +455,50 @@ with tab2:
                 height=255,
                 alt="Top 5 SHAP contributors for the selected order showing risk-increasing factors in crimson and protective factors in teal",
             )
+
+    with st.expander("Temporal feature drift audit (Train < 2018-03 vs Holdout >= 2018-05)"):
+        st.caption(
+            f"{drift_m.get('drifted_columns_count', 0)} of {drift_m.get('monitored_columns', 0)} "
+            f"monitored features shifted ({drift_m.get('drift_share_pct', 0):.2f}%) between "
+            f"{drift_m.get('reference_window', '< 2018-03-01')} and {drift_m.get('current_window', '>= 2018-05-01')}."
+        )
+        drift_df = pd.DataFrame(drift_m.get("column_drifts", []))
+        if not drift_df.empty:
+            st.dataframe(
+                drift_df[["column", "method", "stat_value", "drifted", "shift_summary"]],
+                width="stretch",
+                height=260,
+                hide_index=True,
+                column_config={
+                    "column": st.column_config.TextColumn("Feature"),
+                    "method": st.column_config.TextColumn("Test / Metric"),
+                    "stat_value": st.column_config.NumberColumn("Statistic", format="%.4f"),
+                    "drifted": st.column_config.CheckboxColumn("Shifted"),
+                    "shift_summary": st.column_config.TextColumn("Train -> Holdout Shift"),
+                },
+                alt="Evidently AI feature drift metrics comparing train and holdout periods",
+            )
+        dl_col1, dl_col2 = st.columns([1.0, 1.4], vertical_alignment="center")
+        with dl_col1:
+            st.download_button(
+                "Download drift summary (JSON)",
+                data=json.dumps(drift_m, indent=2),
+                file_name="temporal_drift_summary.json",
+                mime="application/json",
+                width="stretch",
+            )
+        drift_html_file = resolve_path(cfg["paths"]["drift_report_path"])
+        with dl_col2:
+            if drift_html_file.exists():
+                st.download_button(
+                    "Download Evidently HTML report",
+                    data=drift_html_file.read_bytes(),
+                    file_name=drift_html_file.name,
+                    mime="text/html",
+                    width="stretch",
+                )
+            else:
+                st.caption("Run `make drift` locally to generate the full interactive Evidently HTML report.")
 
 with tab3:
     rc_df = pd.DataFrame(nlp_m.get("root_cause_breakdown", []))

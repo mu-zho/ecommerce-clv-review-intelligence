@@ -1,6 +1,15 @@
 # Olist E-Commerce CLV, Pre-Dispatch Risk & Review Root-Cause System
 
-End-to-end analytics, machine learning, and decision simulation system built on the real **Olist Brazilian E-Commerce** dataset (`olistbr/brazilian-ecommerce`, 9 relational tables, 2016 to 2018). Designed for E-Commerce Operations, Customer Experience, and Growth teams. Every number below comes directly from [`reports/metrics_summary.json`](reports/metrics_summary.json) and matches [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf).
+[![CI](https://github.com/mu-zho/ecommerce-clv-review-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/mu-zho/ecommerce-clv-review-intelligence/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Polars](https://img.shields.io/badge/Polars-1.12%2B-CD792C?logo=polars&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-1.1%2B-FFF000?logo=duckdb&logoColor=black)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.57%2B-FF4B4B?logo=streamlit&logoColor=white)
+![Ruff](https://img.shields.io/badge/Lint-Ruff-261230?logo=ruff&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Customer lifetime value, pre-dispatch bad-review risk, and Portuguese review root-cause system built on the real 9-table **Olist Brazilian E-Commerce** dataset (`olistbr/brazilian-ecommerce`, 2016 to 2018). Designed for E-Commerce Operations, Customer Experience, and Growth teams. Every number below reads directly from [`reports/metrics_summary.json`](reports/metrics_summary.json) and matches [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf).
 
 **Live Demo:** [Open Interactive Streamlit Workbench](https://olist-clv-risk.streamlit.app/) | [View 11-Slide Case Study PDF](docs/Ecommerce_CLV_Review_Case_Study.pdf)
 
@@ -17,6 +26,25 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 | **NLP Root-Cause** | 1-2 Star Revenue at Risk | **R$ 2,762,830.03** across **14,475** low-rated orders (**91.46%** from Late Delivery / Logistics Delay) |
 | **Intervention ROI** | 3-Zone Out-of-Sample Net Savings | **R$ 10,031.03** net savings (**74.49% ROI**) vs **R$ -7,062.93** random targeting (**+R$ 17,093.96** net lift) |
 | **Drift Monitoring** | Evidently AI (`< 2018-03-01` vs `>= 2018-05-01`) | **7 of 19** monitored columns shifted (**36.84%**) |
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    A["9 Olist Kaggle CSVs (120 MB)"] --> B["Polars ZSTD Parquet (34.5 MB)"]
+    B --> C["Pandera Validation & DuckDB Star Schema"]
+    C --> D["Strict As-Of Pre-Dispatch Feature Mart"]
+    C --> E["RFM Cohorts & BG-NBD / Gamma-Gamma CLV"]
+    C --> F["Portuguese TF-IDF + NMF Root-Cause NLP"]
+    D --> G["Calibrated LightGBM + SHAP + 3-Zone ROI"]
+    E --> H["reports/metrics_summary.json"]
+    F --> H
+    G --> H
+    G --> I["Evidently AI Temporal Drift Audit"]
+    H --> J["11-Slide Case Study PDF, FastAPI & Streamlit"]
+```
 
 ---
 
@@ -95,7 +123,7 @@ Across **42,229** commented reviews (42.8% text coverage), TF-IDF + NMF topic mo
 
 ---
 
-## 5. Proactive 3-Zone Intervention ROI
+## 5. Proactive 3-Zone Intervention ROI & Drift Audit
 
 <p>
   <img src="reports/figures/intervention_roi_comparison.png" width="49%" alt="Intervention ROI Comparison" />
@@ -106,6 +134,7 @@ Thresholds optimized strictly on Validation (`t_low = 0.1961`, `t_high = 0.4834`
 
 - **Holdout Test Allocation**: **3,788** Zone-1 Proactive CS Alerts (R$ 2.50/order) + **222** Zone-2 Voucher & Priority Logistics (R$ 18.00/order) = **15.58%** of orders.
 - **Out-of-Sample Financial Outcome**: Cost **R$ 13,466.00** yields Realized Gross Savings **R$ 23,497.03**, producing **R$ 10,031.03 Net Benefit (74.49% ROI)** vs **R$ -7,062.93** for random targeting.
+- **Temporal Drift Monitoring**: Comparing `< 2018-03-01` (58,911 rows) against `>= 2018-05-01` (25,731 rows), Evidently AI detected **7 of 19** shifted columns (36.84%), logged in [`reports/metrics_summary.json`](reports/metrics_summary.json) and plotted in [`reports/figures/temporal_drift_summary.png`](reports/figures/temporal_drift_summary.png).
 
 | Sensitivity Scenario | Expected Net Benefit | Realized Net Benefit | Realized ROI |
 |---|---:|---:|---:|
@@ -115,31 +144,33 @@ Thresholds optimized strictly on Validation (`t_low = 0.1961`, `t_high = 0.4834`
 
 ---
 
-## 6. Quickstart & Deliverables
+## 6. Reproduction & Local Development
+
+Prerequisites: Python 3.12, `uv`, and a Kaggle API token (`~/.kaggle/kaggle.json`) if running ingestion from scratch. Note that Streamlit Community Cloud runs directly from the compact tracked demo bundle under `app/data/` and `reports/metrics_summary.json` without needing the raw Kaggle CSVs.
 
 ```bash
-# Install dependencies (Python 3.12 + uv)
+# 1. Install dependencies
 uv sync
 
-# Run the full end-to-end pipeline
+# 2. Download Kaggle Olist data & run the full pipeline (ingest -> warehouse -> CLV -> risk -> NLP -> drift -> reports)
+kaggle datasets download -d olistbr/brazilian-ecommerce -p data/raw/ --unzip
 make pipeline
 
-# Launch FastAPI scoring & NLP service (http://localhost:8000/docs)
+# 3. Launch FastAPI scoring & NLP service (http://localhost:8000/docs)
 make api
 
-# Launch Streamlit 4-tab executive workbench (http://localhost:8501)
+# 4. Launch Streamlit 4-tab workbench (http://localhost:8501)
 make dashboard
 
-# Verify lint & automated tests
+# 5. Verify lint & automated tests
 uv run ruff check .
 uv run pytest -v
 ```
 
-- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 11-slide large-type editorial consulting case study deck
-- [`reports/metrics_summary.json`](reports/metrics_summary.json): Single source of truth for all metrics
-- [`reports/evidently_drift_report.html`](reports/evidently_drift_report.html): Evidently AI temporal drift audit (Train vs Holdout)
+- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 11-slide warm-paper editorial consulting deck
+- [`reports/metrics_summary.json`](reports/metrics_summary.json): Single source of truth for metrics and temporal drift audit (`make drift` builds the local interactive HTML report in `reports/evidently_drift_report.html`)
 - [`src/api/main.py`](src/api/main.py): FastAPI service (`/health`, `/model-info`, `/predict-order-risk`, `/analyze-review`)
-- [`app/dashboard.py`](app/dashboard.py): Minimalist 4-tab Streamlit workbench
+- [`app/dashboard.py`](app/dashboard.py): Minimalist 4-tab Streamlit workbench with live ROI simulator and drift audit panel
 
 ---
 
@@ -147,4 +178,4 @@ uv run pytest -v
 
 - Source code licensed under the [MIT License](LICENSE).
 - Underlying Olist Brazilian E-Commerce dataset (`olistbr/brazilian-ecommerce`) remains subject to Kaggle's `CC-BY-NC-SA-4.0` license.
-- Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
+- Author: **Rifqi Sirojul Muzhoffar (mu-zho)** ([github.com/mu-zho](https://github.com/mu-zho))

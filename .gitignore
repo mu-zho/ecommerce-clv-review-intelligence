@@ -30,3 +30,6 @@ Thumbs.db
 /.agents/
 /DESIGN.md
 /docs/INTERVIEW_GUIDE.md
+
+# Generated HTML reports (keep structured JSON + PNG charts in Git)
+reports/*.html

@@ -1,7 +1,7 @@
 [project]
 name = "olist-clv-review-intelligence"
 version = "0.1.0"
-description = "Production-grade E-Commerce CLV, Churn & Review Root-Cause Intelligence Engine built on Olist Brazilian E-Commerce data."
+description = "Customer lifetime value, pre-dispatch bad-review risk, and Portuguese review root-cause system built on Olist Brazilian E-Commerce data."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
 dependencies = [

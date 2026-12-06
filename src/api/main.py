@@ -107,6 +107,8 @@ def load_artifacts() -> None:
         state.explainer = shap.TreeExplainer(state.risk_bundle["model"])
 
     nlp_path = models_dir / "nlp_root_cause_bundle.joblib"
+    if not nlp_path.exists():
+        nlp_path = resolve_path("app/data/nlp_root_cause_bundle.joblib")
     if nlp_path.exists():
         state.nlp_bundle = joblib.load(nlp_path)
 
@@ -119,7 +121,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Olist CLV, Risk & Review Root-Cause Intelligence API",
-    description="Production serving API for pre-dispatch bad-review risk scoring (calibrated + SHAP) and Portuguese review root-cause NLP.",
+    description="REST API for pre-dispatch bad-review risk scoring (calibrated LightGBM + SHAP) and Portuguese review root-cause classification.",
     version="1.0.0",
     lifespan=lifespan,
 )
