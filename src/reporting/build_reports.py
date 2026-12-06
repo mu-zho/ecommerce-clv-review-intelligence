@@ -656,7 +656,7 @@ def build_readme(metrics: dict[str, Any], out_readme: Path) -> None:
 
 End-to-end analytics, machine learning, and decision simulation system built on the real **Olist Brazilian E-Commerce** dataset (`{ing['dataset']}`, {ing['table_count']} relational tables, 2016 to 2018). Designed for E-Commerce Operations, Customer Experience, and Growth teams. Every number below comes directly from [`reports/metrics_summary.json`](reports/metrics_summary.json) and matches [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf).
 
-**Live Demo:** [Open Interactive Streamlit Workbench](https://mu-zho-ecommerce-clv-review-intelligence-appdashboard-hg2a27.streamlit.app/) | [View 11-Slide Case Study PDF](docs/Ecommerce_CLV_Review_Case_Study.pdf)
+**Live Demo:** [Open Interactive Streamlit Workbench](https://olist-clv-risk.streamlit.app/) | [View 11-Slide Case Study PDF](docs/Ecommerce_CLV_Review_Case_Study.pdf)
 
 ---
 
