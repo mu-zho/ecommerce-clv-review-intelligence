@@ -445,7 +445,7 @@ with tab2:
                             "data": [
                                 {
                                     "value": float(v),
-                                    "itemStyle": {"color": "#B91C1C" if v > 0 else "#0F766E"},
+                                    "itemStyle": {"color": "#D9534F" if v > 0 else "#27AE60"},
                                 }
                                 for v in parsed_shap["shap_impact"].tolist()
                             ],
@@ -562,7 +562,7 @@ with tab3:
             "series": [
                 {
                     "type": "bar",
-                    "itemStyle": {"color": "#B91C1C"},
+                    "itemStyle": {"color": "#D9534F"},
                     "encode": {"x": "rev_k", "y": "label"},
                 }
             ],
@@ -741,10 +741,10 @@ with tab4:
 
         st.subheader("Live policy comparison vs random targeting")
         comp_rows = [
-            ("Your policy (realized)", float(sim_res["realized_net_benefit_brl"]), "#0F766E" if sim_res["realized_net_benefit_brl"] >= 0 else "#B91C1C"),
-            ("Your policy (expected)", float(sim_res["expected_net_benefit_brl"]), "#475569"),
-            ("Locked optimal", float(locked_m.get("realized_net_benefit_brl", 0)), "#94A3B8"),
-            ("Random targeting", float(rand_m.get("realized_net_benefit_brl", 0)), "#B91C1C"),
+            ("Your policy (realized)", float(sim_res["realized_net_benefit_brl"]), "#27AE60" if sim_res["realized_net_benefit_brl"] >= 0 else "#D9534F"),
+            ("Your policy (expected)", float(sim_res["expected_net_benefit_brl"]), "#2B7BBA"),
+            ("Locked optimal", float(locked_m.get("realized_net_benefit_brl", 0)), "#95A5A6"),
+            ("Random targeting", float(rand_m.get("realized_net_benefit_brl", 0)), "#D9534F"),
         ]
         st.echarts_chart(
             {

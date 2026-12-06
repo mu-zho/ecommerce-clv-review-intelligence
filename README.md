@@ -167,7 +167,7 @@ uv run ruff check .
 uv run pytest -v
 ```
 
-- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 11-slide warm-paper editorial consulting deck
+- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 11-slide GitHub Light minimalist case study deck
 - [`reports/metrics_summary.json`](reports/metrics_summary.json): Single source of truth for metrics and temporal drift audit (`make drift` builds the local interactive HTML report in `reports/evidently_drift_report.html`)
 - [`src/api/main.py`](src/api/main.py): FastAPI service (`/health`, `/model-info`, `/predict-order-risk`, `/analyze-review`)
 - [`app/dashboard.py`](app/dashboard.py): Minimalist 4-tab Streamlit workbench with live ROI simulator and drift audit panel
