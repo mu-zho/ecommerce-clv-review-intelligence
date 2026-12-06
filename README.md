@@ -141,4 +141,8 @@ uv run pytest -v
 
 ---
 
-Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
+## 7. License & Author
+
+- Source code licensed under the [MIT License](LICENSE).
+- Underlying Olist Brazilian E-Commerce dataset (`olistbr/brazilian-ecommerce`) remains subject to Kaggle's `CC-BY-NC-SA-4.0` license.
+- Author: **Zhoffar** ([github.com/mu-zho](https://github.com/mu-zho))

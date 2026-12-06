@@ -331,7 +331,7 @@ def _draw_editorial_chrome(c: canvas.Canvas, slide_num: int, total_slides: int, 
     c.line(0.65 * inch, 0.55 * inch, SLIDE_W - 0.65 * inch, 0.55 * inch)
     c.setFillColor(SOFT)
     c.setFont("Helvetica", 10.5)
-    c.drawString(0.65 * inch, 0.30 * inch, "Olist E-Commerce Case Study  |  Rifqi Sirojul Muzhoffar (github.com/mu-zho)  |  Source: reports/metrics_summary.json")
+    c.drawString(0.65 * inch, 0.30 * inch, "Olist E-Commerce Case Study  |  Zhoffar (github.com/mu-zho)  |  Source: reports/metrics_summary.json")
     c.drawRightString(SLIDE_W - 0.65 * inch, 0.30 * inch, f"{slide_num} / {total_slides}")
 
     return rule_y - 0.32 * inch
@@ -401,7 +401,7 @@ def build_executive_pdf(metrics: dict[str, Any], fig_paths: dict[str, Path], out
     )
     c.setFillColor(SOFT)
     c.setFont("Helvetica-Bold", 13.5)
-    c.drawString(1.0 * inch, 3.05 * inch, "Prepared by Rifqi Sirojul Muzhoffar  |  github.com/mu-zho")
+    c.drawString(1.0 * inch, 3.05 * inch, "Prepared by Zhoffar  |  github.com/mu-zho")
 
     c.setStrokeColor(RULE)
     c.setLineWidth(1.2)
@@ -779,7 +779,11 @@ uv run pytest -v
 
 ---
 
-Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
+## 7. License & Author
+
+- Source code licensed under the [MIT License](LICENSE).
+- Underlying Olist Brazilian E-Commerce dataset (`olistbr/brazilian-ecommerce`) remains subject to Kaggle's `CC-BY-NC-SA-4.0` license.
+- Author: **Zhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
 """
     out_readme.write_text(content, encoding="utf-8")
 

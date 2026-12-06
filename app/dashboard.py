@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import joblib
 import pandas as pd
 import streamlit as st
 
-from src.models.intervention_engine import evaluate_policy
-from src.nlp.root_cause import analyze_review_text
-from src.utils.config import load_config, load_metrics_summary, resolve_path
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from src.models.intervention_engine import evaluate_policy  # noqa: E402
+from src.nlp.root_cause import analyze_review_text  # noqa: E402
+from src.utils.config import load_config, load_metrics_summary, resolve_path  # noqa: E402
 
 st.set_page_config(
     page_title="Olist Retention & Delivery Risk Workbench",
@@ -33,27 +40,35 @@ SAMPLE_REVIEWS: dict[str, tuple[str, int]] = {
 
 @st.cache_data(ttl=3600)
 def load_dashboard_data() -> dict[str, object]:
-    """Load precomputed summary metrics and Parquet marts."""
+    """Load precomputed summary metrics and Parquet marts (local or Cloud demo bundle)."""
     cfg = load_config()
     metrics = load_metrics_summary()
     proc = resolve_path(cfg["paths"]["processed_dir"])
+    demo_dir = Path(__file__).resolve().parent / "data"
+
+    def _pick(fname: str) -> Path:
+        p = proc / fname
+        return p if p.exists() else demo_dir / fname
+
     return {
         "cfg": cfg,
         "metrics": metrics,
-        "cohort_retention": pd.read_parquet(proc / "cohort_retention.parquet"),
-        "test_risk": pd.read_parquet(proc / "test_risk_predictions.parquet"),
-        "global_shap": pd.read_parquet(proc / "global_shap_importance.parquet"),
-        "nlp_by_cat": pd.read_parquet(proc / "nlp_by_category.parquet"),
-        "nlp_by_state": pd.read_parquet(proc / "nlp_by_state.parquet"),
-        "worst_sellers": pd.read_parquet(proc / "nlp_worst_sellers.parquet"),
+        "cohort_retention": pd.read_parquet(_pick("cohort_retention.parquet")),
+        "test_risk": pd.read_parquet(_pick("test_risk_predictions.parquet")),
+        "global_shap": pd.read_parquet(_pick("global_shap_importance.parquet")),
+        "nlp_by_cat": pd.read_parquet(_pick("nlp_by_category.parquet")),
+        "nlp_by_state": pd.read_parquet(_pick("nlp_by_state.parquet")),
+        "worst_sellers": pd.read_parquet(_pick("nlp_worst_sellers.parquet")),
     }
 
 
 @st.cache_resource
 def load_nlp_bundle() -> dict[str, object] | None:
-    """Load fitted Portuguese TF-IDF and NMF bundle."""
+    """Load fitted Portuguese TF-IDF and NMF bundle (local or Cloud demo bundle)."""
     cfg = load_config()
-    path = resolve_path(cfg["paths"]["models_dir"]) / "nlp_root_cause_bundle.joblib"
+    local_path = resolve_path(cfg["paths"]["models_dir"]) / "nlp_root_cause_bundle.joblib"
+    demo_path = Path(__file__).resolve().parent / "data" / "nlp_root_cause_bundle.joblib"
+    path = local_path if local_path.exists() else demo_path
     return joblib.load(path) if path.exists() else None
 
 
