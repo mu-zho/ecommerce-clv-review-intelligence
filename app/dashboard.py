@@ -160,6 +160,7 @@ with tab1:
         f"{clv_m.get('total_unique_customers', 0):,}",
         f"{clv_m.get('repeat_customers', 0):,} repeat buyers",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     k2.metric(
@@ -167,6 +168,7 @@ with tab1:
         f"R$ {clv_m.get('total_realized_revenue_brl', 0):,.0f}",
         f"Avg LTV R$ {clv_m.get('avg_customer_ltv_realized_brl', 0):,.2f}",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     k3.metric(
@@ -174,6 +176,7 @@ with tab1:
         f"{clv_m.get('repeat_customer_rate_pct', 0):.2f}%",
         f"M+1 weighted retention {clv_m.get('cohort_avg_m1_retention_pct', 0):.2f}%",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
 
@@ -188,11 +191,18 @@ with tab1:
                 {
                     "legend": {"top": 0, "textStyle": {"fontSize": 13}},
                     "tooltip": {"trigger": "axis"},
-                    "grid": {"left": 8, "right": 28, "top": 38, "bottom": 12, "containLabel": True},
+                    "grid": {"left": 8, "right": 20, "top": 38, "bottom": 36, "containLabel": True},
                     "dataset": {
                         "source": seg_df[["segment", "revenue_share_pct", "customer_share_pct"]]
                     },
-                    "xAxis": {"type": "value", "name": "%", "max": 45, "axisLabel": {"fontSize": 12}},
+                    "xAxis": {
+                        "type": "value",
+                        "name": "Share (%)",
+                        "nameLocation": "middle",
+                        "nameGap": 24,
+                        "max": 45,
+                        "axisLabel": {"fontSize": 12},
+                    },
                     "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
                     "series": [
                         {"type": "bar", "name": "Revenue share (%)"},
@@ -212,12 +222,14 @@ with tab1:
             f"{holdout_clv.get('predicted_holdout_orders', 0):,.1f} vs {holdout_clv.get('actual_holdout_orders', 0):,}",
             f"+{holdout_clv.get('orders_aggregate_bias_pct', 0):.1f}% aggregate variance",
             delta_color="off",
+            delta_arrow="off",
         )
         st.metric(
             "Top-10% CLV revenue capture",
             f"{holdout_clv.get('top10_clv_capture_share_pct', 0):.1f}%",
             f"vs {holdout_clv.get('top10_naive_spend_capture_share_pct', 0):.1f}% naive historical spend",
             delta_color="off",
+            delta_arrow="off",
         )
         st.caption(
             f"Holdout revenue: predicted R$ {holdout_clv.get('predicted_holdout_revenue_brl', 0):,.0f} "
@@ -234,14 +246,17 @@ with tab1:
         .tail(10)
         .rename(columns={i: f"M+{i}" for i in range(7)})
     )
+    cohort_display = cohort_pivot.copy()
+    for col in cohort_display.columns:
+        cohort_display[col] = cohort_display[col].map(
+            lambda v: f"{v:.2f}%" if pd.notna(v) else "-"
+        )
+    cohort_display = cohort_display.reset_index().rename(columns={"cohort_month": "Cohort"})
     st.dataframe(
-        cohort_pivot,
+        cohort_display,
         width="stretch",
-        height=310,
-        column_config={
-            f"M+{i}": st.column_config.NumberColumn(format="%.2f%%")
-            for i in range(7)
-        },
+        height=315,
+        hide_index=True,
         alt="Full-width monthly retention table from month 0 to month 6 for cohorts with at least 100 buyers",
     )
 
@@ -261,6 +276,7 @@ with tab2:
         comp_m.get("winner", "LightGBM"),
         "Selected on validation PR-AUC",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     r2.metric(
@@ -268,6 +284,7 @@ with tab2:
         f"{test_m.get('lift_at_top_10_pct', 0):.2f}x",
         f"vs {100 * test_m.get('base_bad_review_rate', 0):.2f}% base bad-review rate",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     r3.metric(
@@ -275,6 +292,7 @@ with tab2:
         f"{test_m.get('roc_auc', 0):.4f}",
         f"PR-AUC {test_m.get('pr_auc', 0):.4f} (Test >= 2018-05)",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
     r4.metric(
@@ -282,6 +300,7 @@ with tab2:
         f"{test_m.get('ece_calibrated', 0):.4f}",
         "Accurate risk probabilities for ROI",
         delta_color="off",
+        delta_arrow="off",
         border=True,
     )
 
@@ -316,7 +335,7 @@ with tab2:
     sample_df = filtered.sort_values("pred_prob_calibrated", ascending=False).head(80).copy()
     sample_df["order_short"] = sample_df["order_id"].map(_short_id)
     sample_df["risk_pct"] = 100.0 * sample_df["pred_prob_calibrated"]
-    sample_df["main_driver"] = sample_df["top5_shap_reasons"].str.split(" | ").str[0]
+    sample_df["main_driver"] = sample_df["top5_shap_reasons"].str.split(" | ", regex=False).str[0]
 
     if sample_df.empty:
         st.warning("No orders match the current tier, state, and minimum value filters. Lower the minimum value or switch tiers.")
@@ -357,13 +376,19 @@ with tab2:
         st.echarts_chart(
             {
                 "tooltip": {"trigger": "axis"},
-                "grid": {"left": 8, "right": 28, "top": 12, "bottom": 12, "containLabel": True},
+                "grid": {"left": 8, "right": 20, "top": 12, "bottom": 38, "containLabel": True},
                 "dataset": {"source": shap_df[["label", "mean_abs_shap"]]},
-                "xAxis": {"type": "value", "name": "Mean |SHAP|", "axisLabel": {"fontSize": 12}},
+                "xAxis": {
+                    "type": "value",
+                    "name": "Mean |SHAP| impact",
+                    "nameLocation": "middle",
+                    "nameGap": 25,
+                    "axisLabel": {"fontSize": 12},
+                },
                 "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
                 "series": [{"type": "bar", "encode": {"x": "mean_abs_shap", "y": "label"}}],
             },
-            height=330,
+            height=340,
             alt="Top 8 pre-dispatch features ranked by global mean absolute SHAP impact",
         )
     with ex_right:
@@ -389,8 +414,14 @@ with tab2:
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "axis"},
-                    "grid": {"left": 8, "right": 28, "top": 12, "bottom": 12, "containLabel": True},
-                    "xAxis": {"type": "value", "name": "SHAP log-odds", "axisLabel": {"fontSize": 12}},
+                    "grid": {"left": 8, "right": 20, "top": 12, "bottom": 38, "containLabel": True},
+                    "xAxis": {
+                        "type": "value",
+                        "name": "SHAP log-odds",
+                        "nameLocation": "middle",
+                        "nameGap": 25,
+                        "axisLabel": {"fontSize": 12},
+                    },
                     "yAxis": {"type": "category", "data": parsed_shap["driver"].tolist(), "axisLabel": {"fontSize": 12}},
                     "series": [
                         {
@@ -405,7 +436,7 @@ with tab2:
                         }
                     ],
                 },
-                height=245,
+                height=255,
                 alt="Top 5 SHAP contributors for the selected order showing risk-increasing factors in crimson and protective factors in teal",
             )
 
@@ -458,9 +489,15 @@ with tab3:
     st.echarts_chart(
         {
             "tooltip": {"trigger": "axis"},
-            "grid": {"left": 8, "right": 40, "top": 16, "bottom": 12, "containLabel": True},
+            "grid": {"left": 8, "right": 24, "top": 16, "bottom": 38, "containLabel": True},
             "dataset": {"source": chart_df[["label", "rev_k"]]},
-            "xAxis": {"type": "value", "name": "R$ (k)", "axisLabel": {"fontSize": 12}},
+            "xAxis": {
+                "type": "value",
+                "name": "Revenue at risk (BRL thousands)",
+                "nameLocation": "middle",
+                "nameGap": 25,
+                "axisLabel": {"fontSize": 12},
+            },
             "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
             "series": [
                 {
@@ -470,7 +507,7 @@ with tab3:
                 }
             ],
         },
-        height=330,
+        height=345,
         alt=chart_alt,
     )
 
@@ -630,6 +667,7 @@ with tab4:
             f"R$ {sim_res['intervention_cost_brl']:,.0f}",
             f"{sim_res['total_intervened_share_pct']:.1f}% of orders",
             delta_color="off",
+            delta_arrow="off",
             border=True,
         )
         m3.metric(
@@ -637,6 +675,7 @@ with tab4:
             f"{sim_res['zone1_cs_alert_count']:,} / {sim_res['zone2_voucher_priority_count']:,}",
             f"Of {sim_res['n_orders']:,} test orders",
             delta_color="off",
+            delta_arrow="off",
             border=True,
         )
 
@@ -650,13 +689,18 @@ with tab4:
         st.echarts_chart(
             {
                 "tooltip": {"trigger": "axis"},
-                "grid": {"left": 8, "right": 24, "top": 20, "bottom": 12, "containLabel": True},
+                "grid": {"left": 12, "right": 24, "top": 44, "bottom": 16, "containLabel": True},
                 "xAxis": {
                     "type": "category",
                     "data": [r[0] for r in comp_rows],
                     "axisLabel": {"fontSize": 12},
                 },
-                "yAxis": {"type": "value", "name": "Net BRL", "axisLabel": {"fontSize": 12}},
+                "yAxis": {
+                    "type": "value",
+                    "name": "Net benefit (BRL)",
+                    "nameGap": 16,
+                    "axisLabel": {"fontSize": 12},
+                },
                 "series": [
                     {
                         "type": "bar",
@@ -668,7 +712,7 @@ with tab4:
                     }
                 ],
             },
-            height=300,
+            height=315,
             alt="Live bar chart comparing your simulated policy net benefit against locked optimal and random targeting",
         )
 

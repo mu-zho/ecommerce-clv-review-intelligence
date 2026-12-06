@@ -128,7 +128,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     ax.bar(dec_pct.index.astype(str), dec_pct.values, color=[HEX_TEAL if i == 0 else "#CBD5E1" for i in range(10)])
     ax.axhline(10.0, color=HEX_RED, linestyle="--", linewidth=1.6, label="Random baseline (10.0%)")
     ax.axhline(hold_m["top10_naive_spend_capture_share_pct"], color="#475569", linestyle=":", linewidth=1.6, label=f"Naive top-10% spend ({hold_m['top10_naive_spend_capture_share_pct']:.1f}%)")
-    ax.set_ylim(0, max(dec_pct.values) * 1.22)
+    ax.set_ylim(0, max(dec_pct.values) * 1.32)
     ax.set_ylabel("Actual Holdout Revenue Share (%)")
     ax.set_title("Holdout Revenue Share by Predicted CLV Decile", fontweight="bold", loc="left", pad=12)
     ax.legend(frameon=False, fontsize=11.5, loc="upper right")
@@ -236,10 +236,10 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     ax.bar(xs + 0.17, sens_df["expected_net_benefit_brl"], width=0.33, color="#94A3B8", label="Expected Net (BRL)")
     ax.set_xticks(xs)
     ax.set_xticklabels(["Conservative", "Base Case", "Optimistic"], fontsize=13)
-    ax.set_ylim(0, max(sens_df["expected_net_benefit_brl"]) * 1.22)
+    ax.set_ylim(0, max(sens_df["expected_net_benefit_brl"]) * 1.30)
     ax.set_ylabel("Net Benefit (BRL)")
     ax.set_title("Net Benefit Sensitivity (Uplift & Cost Shocks)", fontweight="bold", loc="left", pad=12)
-    ax.legend(frameon=False, fontsize=12)
+    ax.legend(frameon=False, fontsize=12, loc="upper left")
     _style_ax(ax)
     for idx, val in enumerate(sens_df["realized_net_benefit_brl"]):
         ax.text(idx - 0.17, val + 450, f"R$ {val:,.0f}", ha="center", fontsize=11.5, fontweight="bold", color=HEX_TEAL)
@@ -331,7 +331,7 @@ def _draw_editorial_chrome(c: canvas.Canvas, slide_num: int, total_slides: int, 
     c.line(0.65 * inch, 0.55 * inch, SLIDE_W - 0.65 * inch, 0.55 * inch)
     c.setFillColor(SOFT)
     c.setFont("Helvetica", 10.5)
-    c.drawString(0.65 * inch, 0.30 * inch, "Olist E-Commerce Case Study  |  Source: reports/metrics_summary.json")
+    c.drawString(0.65 * inch, 0.30 * inch, "Olist E-Commerce Case Study  |  Rifqi Sirojul Muzhoffar (github.com/mu-zho)  |  Source: reports/metrics_summary.json")
     c.drawRightString(SLIDE_W - 0.65 * inch, 0.30 * inch, f"{slide_num} / {total_slides}")
 
     return rule_y - 0.32 * inch
@@ -399,6 +399,9 @@ def build_executive_pdf(metrics: dict[str, Any], fig_paths: dict[str, Path], out
         "Built for E-Commerce Operations, Customer Experience, and Growth teams to predict low-rating risk before shipping and convert proactive outreach into positive net margin.",
         max_width=10.5 * inch, font_size=15.5, leading=23.0, color=MUTED,
     )
+    c.setFillColor(SOFT)
+    c.setFont("Helvetica-Bold", 13.5)
+    c.drawString(1.0 * inch, 3.05 * inch, "Prepared by Rifqi Sirojul Muzhoffar  |  github.com/mu-zho")
 
     c.setStrokeColor(RULE)
     c.setLineWidth(1.2)
@@ -683,8 +686,10 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 2. Customer Retention, RFM & Probabilistic CLV
 
-![RFM Revenue Share](reports/figures/rfm_revenue_share.png)
-![CLV Decile Lift](reports/figures/clv_decile_lift.png)
+<p>
+  <img src="reports/figures/rfm_revenue_share.png" width="49%" alt="RFM Revenue Share vs Buyer Share" />
+  <img src="reports/figures/clv_decile_lift.png" width="49%" alt="CLV Holdout Decile Lift" />
+</p>
 
 | RFM Segment | Buyers (Share) | Realized Revenue (Share) | Avg Spend | Avg Orders |
 |---|---:|---:|---:|---:|
@@ -697,8 +702,10 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 3. Pre-Dispatch Bad-Review Risk & SHAP Explainability
 
-![Risk Calibration](reports/figures/risk_calibration.png)
-![Top SHAP Risk Drivers](reports/figures/shap_global_drivers.png)
+<p>
+  <img src="reports/figures/risk_calibration.png" width="49%" alt="Risk Model Calibration Curve" />
+  <img src="reports/figures/shap_global_drivers.png" width="49%" alt="Top Pre-Dispatch SHAP Risk Drivers" />
+</p>
 
 - **Model Benchmark (Validation PR-AUC)**: LightGBM (**{risk['model_comparison_val']['LightGBM']['pr_auc']:.4f}** PR-AUC, **{risk['model_comparison_val']['LightGBM']['roc_auc']:.4f}** ROC-AUC) outperformed XGBoost (**{risk['model_comparison_val']['XGBoost']['pr_auc']:.4f}** PR-AUC, **{risk['model_comparison_val']['XGBoost']['roc_auc']:.4f}** ROC-AUC).
 - **Holdout Test (`>= {risk['temporal_splits']['val_end']}`)**: ROC-AUC **{test_r['roc_auc']:.4f}**, PR-AUC **{test_r['pr_auc']:.4f}** (base rate {100 * test_r['base_bad_review_rate']:.2f}%), Lift@Top10% **{test_r['lift_at_top_10_pct']:.2f}x**, Lift@Top20% **{test_r['lift_at_top_20_pct']:.2f}x**, Calibrated ECE **{test_r['ece_calibrated']:.5f}** (Brier **{test_r['brier_calibrated']:.5f}**).
@@ -711,7 +718,9 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 4. Portuguese Review Root-Cause NLP & Revenue at Risk
 
-![NLP Revenue at Risk](reports/figures/nlp_revenue_at_risk.png)
+<p>
+  <img src="reports/figures/nlp_revenue_at_risk.png" width="560" alt="Portuguese Review Root-Cause Revenue at Risk" />
+</p>
 
 Across **{nlp['reviews_with_text']:,}** commented reviews ({nlp['text_coverage_pct']:.1f}% text coverage), TF-IDF + NMF topic modeling mapped Portuguese feedback into English business root causes:
 
@@ -726,8 +735,10 @@ Across **{nlp['reviews_with_text']:,}** commented reviews ({nlp['text_coverage_p
 
 ## 5. Proactive 3-Zone Intervention ROI
 
-![Intervention ROI Comparison](reports/figures/intervention_roi_comparison.png)
-![Intervention Sensitivity](reports/figures/intervention_sensitivity.png)
+<p>
+  <img src="reports/figures/intervention_roi_comparison.png" width="49%" alt="Intervention ROI Comparison" />
+  <img src="reports/figures/intervention_sensitivity.png" width="49%" alt="Intervention ROI Sensitivity" />
+</p>
 
 Thresholds optimized strictly on Validation (`t_low = {interv['optimized_thresholds']['t_low']:.4f}`, `t_high = {interv['optimized_thresholds']['t_high']:.4f}`) under a 25% operational intervention cap:
 
@@ -765,6 +776,10 @@ uv run pytest -v
 - [`reports/evidently_drift_report.html`](reports/evidently_drift_report.html): Evidently AI temporal drift audit (Train vs Holdout)
 - [`src/api/main.py`](src/api/main.py): FastAPI service (`/health`, `/model-info`, `/predict-order-risk`, `/analyze-review`)
 - [`app/dashboard.py`](app/dashboard.py): Minimalist 4-tab Streamlit workbench
+
+---
+
+Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
 """
     out_readme.write_text(content, encoding="utf-8")
 

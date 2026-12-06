@@ -32,8 +32,10 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 2. Customer Retention, RFM & Probabilistic CLV
 
-![RFM Revenue Share](reports/figures/rfm_revenue_share.png)
-![CLV Decile Lift](reports/figures/clv_decile_lift.png)
+<p>
+  <img src="reports/figures/rfm_revenue_share.png" width="49%" alt="RFM Revenue Share vs Buyer Share" />
+  <img src="reports/figures/clv_decile_lift.png" width="49%" alt="CLV Holdout Decile Lift" />
+</p>
 
 | RFM Segment | Buyers (Share) | Realized Revenue (Share) | Avg Spend | Avg Orders |
 |---|---:|---:|---:|---:|
@@ -51,8 +53,10 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 3. Pre-Dispatch Bad-Review Risk & SHAP Explainability
 
-![Risk Calibration](reports/figures/risk_calibration.png)
-![Top SHAP Risk Drivers](reports/figures/shap_global_drivers.png)
+<p>
+  <img src="reports/figures/risk_calibration.png" width="49%" alt="Risk Model Calibration Curve" />
+  <img src="reports/figures/shap_global_drivers.png" width="49%" alt="Top Pre-Dispatch SHAP Risk Drivers" />
+</p>
 
 - **Model Benchmark (Validation PR-AUC)**: LightGBM (**0.3095** PR-AUC, **0.6537** ROC-AUC) outperformed XGBoost (**0.3054** PR-AUC, **0.6499** ROC-AUC).
 - **Holdout Test (`>= 2018-05-01`)**: ROC-AUC **0.6391**, PR-AUC **0.2429** (base rate 11.25%), Lift@Top10% **2.49x**, Lift@Top20% **1.88x**, Calibrated ECE **0.02985** (Brier **0.09568**).
@@ -69,7 +73,9 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 4. Portuguese Review Root-Cause NLP & Revenue at Risk
 
-![NLP Revenue at Risk](reports/figures/nlp_revenue_at_risk.png)
+<p>
+  <img src="reports/figures/nlp_revenue_at_risk.png" width="560" alt="Portuguese Review Root-Cause Revenue at Risk" />
+</p>
 
 Across **42,229** commented reviews (42.8% text coverage), TF-IDF + NMF topic modeling mapped Portuguese feedback into English business root causes:
 
@@ -89,8 +95,10 @@ Across **42,229** commented reviews (42.8% text coverage), TF-IDF + NMF topic mo
 
 ## 5. Proactive 3-Zone Intervention ROI
 
-![Intervention ROI Comparison](reports/figures/intervention_roi_comparison.png)
-![Intervention Sensitivity](reports/figures/intervention_sensitivity.png)
+<p>
+  <img src="reports/figures/intervention_roi_comparison.png" width="49%" alt="Intervention ROI Comparison" />
+  <img src="reports/figures/intervention_sensitivity.png" width="49%" alt="Intervention ROI Sensitivity" />
+</p>
 
 Thresholds optimized strictly on Validation (`t_low = 0.1961`, `t_high = 0.4834`) under a 25% operational intervention cap:
 
@@ -130,3 +138,7 @@ uv run pytest -v
 - [`reports/evidently_drift_report.html`](reports/evidently_drift_report.html): Evidently AI temporal drift audit (Train vs Holdout)
 - [`src/api/main.py`](src/api/main.py): FastAPI service (`/health`, `/model-info`, `/predict-order-risk`, `/analyze-review`)
 - [`app/dashboard.py`](app/dashboard.py): Minimalist 4-tab Streamlit workbench
+
+---
+
+Author: **Rifqi Sirojul Muzhoffar** ([github.com/mu-zho](https://github.com/mu-zho))
