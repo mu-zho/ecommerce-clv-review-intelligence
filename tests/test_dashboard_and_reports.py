@@ -33,9 +33,9 @@ def test_metrics_summary_json_has_all_required_sections() -> None:
 
 
 @pytest.mark.skipif(not REPORTS_READY, reason="PDF not yet generated")
-def test_executive_pdf_has_exact_9_pages() -> None:
+def test_executive_pdf_has_exact_11_pages() -> None:
     reader = PdfReader(str(PDF_PATH))
-    assert len(reader.pages) == 9
+    assert len(reader.pages) == 11
 
 
 @pytest.mark.skipif(not REPORTS_READY, reason="Reports not yet generated")

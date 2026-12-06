@@ -43,6 +43,8 @@ def load_dashboard_data() -> dict[str, object]:
         "cohort_retention": pd.read_parquet(proc / "cohort_retention.parquet"),
         "test_risk": pd.read_parquet(proc / "test_risk_predictions.parquet"),
         "global_shap": pd.read_parquet(proc / "global_shap_importance.parquet"),
+        "nlp_by_cat": pd.read_parquet(proc / "nlp_by_category.parquet"),
+        "nlp_by_state": pd.read_parquet(proc / "nlp_by_state.parquet"),
         "worst_sellers": pd.read_parquet(proc / "nlp_worst_sellers.parquet"),
     }
 
@@ -60,6 +62,38 @@ def _short_id(val: str) -> str:
     return f"{s[:8]}...{s[-4:]}" if len(s) > 14 else s
 
 
+def _parse_shap_reasons(reason_str: str) -> pd.DataFrame:
+    rows: list[dict[str, object]] = []
+    for part in str(reason_str).split(" | "):
+        if " (" not in part or not part.endswith(")"):
+            continue
+        label, num_str = part[:-1].rsplit(" (", 1)
+        try:
+            val = float(num_str)
+        except ValueError:
+            continue
+        rows.append(
+            {
+                "driver": label,
+                "shap_impact": round(val, 4),
+                "direction": "Increases risk" if val > 0 else "Lowers risk",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _reset_simulator(opt_t: dict[str, float], defaults: dict[str, float]) -> None:
+    st.session_state.sim_t_low = float(opt_t.get("t_low", 0.1961))
+    st.session_state.sim_t_high = max(
+        float(opt_t.get("t_high", 0.4834)),
+        st.session_state.sim_t_low + 0.02,
+    )
+    st.session_state.sim_c1 = float(defaults["zone1_cs_cost_brl"])
+    st.session_state.sim_m1 = float(defaults["zone1_mitigation_rate"])
+    st.session_state.sim_c2 = float(defaults["zone2_voucher_logistics_cost_brl"])
+    st.session_state.sim_m2 = float(defaults["zone2_mitigation_rate"])
+
+
 data = load_dashboard_data()
 cfg = data["cfg"]
 metrics = data["metrics"]
@@ -75,328 +109,375 @@ if "live_review_text" not in st.session_state:
 if "live_review_score" not in st.session_state:
     st.session_state.live_review_score = SAMPLE_REVIEWS["Late delivery"][1]
 
-with st.sidebar:
-    st.subheader("Olist Workbench")
-    st.caption("Decision tool for E-Commerce Operations, CX, and Growth teams.")
-
-    st.markdown("**Who uses each view**")
-    st.markdown(
-        "- **Growth:** Find why 97% of buyers do not return and which segments drive revenue.\n"
-        "- **Operations:** Flag high-risk orders before shipping and inspect risk drivers.\n"
-        "- **CX & Merchandising:** Trace 1-2 star revenue loss by complaint cause and seller.\n"
-        "- **Finance:** Simulate net BRL savings from proactive CS alerts and vouchers."
-    )
-
-    st.divider()
-    st.markdown("**Data & model status**")
+# Top header row with compact Guide & Methodology popover (zero static sidebar clutter)
+head_left, head_right = st.columns([4.2, 1.0], vertical_alignment="center")
+with head_left:
+    st.title("Olist Retention, Delivery Risk & Review Workbench", anchor=False)
     st.caption(
-        f"Orders audited: {dq_m.get('orders_total', 0):,} (2016 to 2018)\n\n"
-        f"Risk model: {risk_m.get('model_comparison_val', {}).get('winner', 'LightGBM')} "
-        f"(Test ROC-AUC {risk_m.get('holdout_test_metrics', {}).get('roc_auc', 0):.3f})\n\n"
-        f"Drift watch (2017 vs 2018): {drift_m.get('drifted_columns_count', 0)} of "
-        f"{drift_m.get('monitored_columns', 0)} monitored features shifted "
-        f"({drift_m.get('drift_share_pct', 0):.1f}%)"
+        "For E-Commerce Operations, Customer Experience, and Growth teams (real 2016 to 2018 Olist orders)"
     )
-
-    with st.expander("Technical methodology (for DS reviewers)"):
-        st.caption(
-            "1. Customer analytics key strictly on `customer_unique_id`.\n"
-            "2. Risk model uses 3-way temporal split: Train < 2018-03-01, "
-            "Val 2018-03 to 2018-04, Test >= 2018-05-01.\n"
-            "3. Zero post-dispatch columns; seller history uses strict as-of timestamps.\n"
-            "4. All headline metrics read directly from `reports/metrics_summary.json`."
+with head_right:
+    with st.popover("Guide & methodology", width="stretch"):
+        st.markdown("**Who uses each tab**")
+        st.markdown(
+            "- **Retention & value:** Growth leads tracking repeat purchase rate and CLV.\n"
+            "- **Pre-dispatch risk & SHAP:** Operations teams triaging risky orders before shipping.\n"
+            "- **Complaint root causes:** CX and merchandising leads auditing 1-2 star revenue loss.\n"
+            "- **Intervention ROI simulator:** Finance and Ops modeling CS alert vs voucher budgets."
         )
-
-st.title("Olist Retention, Delivery Risk & Review Workbench", anchor=False)
-st.caption(
-    "Built for E-Commerce Operations, Customer Experience, and Growth leads using real Olist marketplace orders (2016 to 2018)."
-)
+        st.divider()
+        st.markdown("**Data & model audit**")
+        st.caption(
+            f"Orders audited: {dq_m.get('orders_total', 0):,} | "
+            f"Customer key: customer_unique_id ({clv_m.get('total_unique_customers', 0):,} buyers)\n\n"
+            f"Risk model: {risk_m.get('model_comparison_val', {}).get('winner', 'LightGBM')} "
+            f"(Train < 2018-03, Val 2018-03..04, Test >= 2018-05; zero post-dispatch leakage)\n\n"
+            f"Drift watch (2017 vs 2018): {drift_m.get('drifted_columns_count', 0)} of "
+            f"{drift_m.get('monitored_columns', 0)} features shifted ({drift_m.get('drift_share_pct', 0):.1f}%)"
+        )
 
 tab1, tab2, tab3, tab4 = st.tabs(
     [
-        "1. Retention & buyer value",
-        "2. Pre-dispatch risk triage",
-        "3. Complaint root causes",
-        "4. Intervention ROI simulator",
+        "Retention & value",
+        "Pre-dispatch risk & SHAP",
+        "Complaint root causes",
+        "Intervention ROI simulator",
     ]
 )
 
 with tab1:
     holdout_clv = clv_m.get("holdout_validation", {})
-    st.info(
-        f"Only {clv_m.get('repeat_customer_rate_pct', 0):.2f}% of Olist buyers place a second order. "
-        f"One-Time High-Value buyers generate {clv_m.get('rfm_segments', [{}])[0].get('revenue_share_pct', 0):.1f}% "
-        "of total revenue, making first-to-second order conversion the primary growth lever."
+    top_seg = clv_m.get("rfm_segments", [{}])[0]
+    st.markdown(
+        f"Only **{clv_m.get('repeat_customer_rate_pct', 0):.2f}%** of Olist buyers ever place a second order. "
+        f"**{top_seg.get('segment', 'One-Time High-Value')}** buyers generate "
+        f"**{top_seg.get('revenue_share_pct', 0):.1f}%** of total revenue, making first-to-second order conversion the main growth lever."
     )
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric(
+    k1, k2, k3 = st.columns(3)
+    k1.metric(
         "Unique buyers",
         f"{clv_m.get('total_unique_customers', 0):,}",
         f"{clv_m.get('repeat_customers', 0):,} repeat buyers",
         delta_color="off",
         border=True,
     )
-    c2.metric(
+    k2.metric(
         "Realized revenue",
         f"R$ {clv_m.get('total_realized_revenue_brl', 0):,.0f}",
         f"Avg LTV R$ {clv_m.get('avg_customer_ltv_realized_brl', 0):,.2f}",
         delta_color="off",
         border=True,
     )
-    c3.metric(
+    k3.metric(
         "Repeat purchase rate",
         f"{clv_m.get('repeat_customer_rate_pct', 0):.2f}%",
         f"M+1 weighted retention {clv_m.get('cohort_avg_m1_retention_pct', 0):.2f}%",
         delta_color="off",
         border=True,
     )
-    c4.metric(
-        "1-2 star revenue at risk",
-        f"R$ {nlp_m.get('total_revenue_at_risk_all_brl', 0):,.0f}",
-        f"{nlp_m.get('total_bad_reviews_all', 0):,} low-rated orders",
-        delta_color="off",
-        border=True,
-    )
 
-    col_left, col_right = st.columns([1.05, 1.0])
-    with col_left:
-        with st.container(border=True):
-            st.subheader("Where revenue comes from (RFM segments)")
-            seg_df = pd.DataFrame(clv_m.get("rfm_segments", [])).sort_values(
-                "revenue_share_pct", ascending=True
-            )
-            if not seg_df.empty:
-                st.echarts_chart(
-                    {
-                        "legend": {"top": 0},
-                        "tooltip": {"trigger": "axis"},
-                        "grid": {"left": 10, "right": 28, "top": 36, "bottom": 12, "containLabel": True},
-                        "dataset": {
-                            "source": seg_df[["segment", "revenue_share_pct", "customer_share_pct"]]
-                        },
-                        "xAxis": {"type": "value", "name": "%", "max": 45},
-                        "yAxis": {"type": "category"},
-                        "series": [
-                            {"type": "bar", "name": "Revenue share (%)"},
-                            {"type": "bar", "name": "Buyer share (%)"},
-                        ],
+    col_rfm, col_clv = st.columns([1.35, 0.85], gap="large")
+    with col_rfm:
+        st.subheader("Revenue share vs buyer share by RFM segment")
+        seg_df = pd.DataFrame(clv_m.get("rfm_segments", [])).sort_values(
+            "revenue_share_pct", ascending=True
+        )
+        if not seg_df.empty:
+            st.echarts_chart(
+                {
+                    "legend": {"top": 0, "textStyle": {"fontSize": 13}},
+                    "tooltip": {"trigger": "axis"},
+                    "grid": {"left": 8, "right": 28, "top": 38, "bottom": 12, "containLabel": True},
+                    "dataset": {
+                        "source": seg_df[["segment", "revenue_share_pct", "customer_share_pct"]]
                     },
-                    height=340,
-                    alt="Horizontal bar chart comparing revenue share and buyer share across RFM segments",
-                )
-    with col_right:
-        with st.container(border=True):
-            st.subheader("Monthly repeat retention (mature cohorts >= 100 buyers)")
-            cohort_df = data["cohort_retention"]
-            mature = cohort_df[(cohort_df["cohort_size"] >= 100) & (cohort_df["period_number"] <= 6)]
-            cohort_pivot = (
-                mature.pivot(index="cohort_month", columns="period_number", values="retention_pct")
-                .tail(10)
-                .rename(columns={i: f"M+{i}" for i in range(7)})
-            )
-            st.dataframe(
-                cohort_pivot,
-                width="stretch",
-                height=245,
-                column_config={
-                    f"M+{i}": st.column_config.NumberColumn(format="%.2f%%")
-                    for i in range(7)
+                    "xAxis": {"type": "value", "name": "%", "max": 45, "axisLabel": {"fontSize": 12}},
+                    "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
+                    "series": [
+                        {"type": "bar", "name": "Revenue share (%)"},
+                        {"type": "bar", "name": "Buyer share (%)"},
+                    ],
                 },
-                alt="Monthly customer retention rates from month 0 to month 6 for cohorts with at least 100 buyers",
+                height=340,
+                alt="Horizontal bar chart comparing revenue share and buyer share across RFM segments",
             )
-            st.caption(
-                f"BG-NBD + Gamma-Gamma holdout (Mar to Aug 2018): predicted {holdout_clv.get('predicted_holdout_orders', 0):,.1f} "
-                f"orders vs {holdout_clv.get('actual_holdout_orders', 0):,} actual. Top-10% predicted CLV buyers capture "
-                f"{holdout_clv.get('top10_clv_capture_share_pct', 0):.1f}% of future revenue vs "
-                f"{holdout_clv.get('top10_naive_spend_capture_share_pct', 0):.1f}% under historical spend."
-            )
+    with col_clv:
+        st.subheader("Probabilistic CLV holdout proof")
+        st.caption(
+            f"Calibrated through {holdout_clv.get('calibration_end')} and evaluated out-of-time through {holdout_clv.get('holdout_end')}."
+        )
+        st.metric(
+            "Holdout repeat orders (predicted vs actual)",
+            f"{holdout_clv.get('predicted_holdout_orders', 0):,.1f} vs {holdout_clv.get('actual_holdout_orders', 0):,}",
+            f"+{holdout_clv.get('orders_aggregate_bias_pct', 0):.1f}% aggregate variance",
+            delta_color="off",
+        )
+        st.metric(
+            "Top-10% CLV revenue capture",
+            f"{holdout_clv.get('top10_clv_capture_share_pct', 0):.1f}%",
+            f"vs {holdout_clv.get('top10_naive_spend_capture_share_pct', 0):.1f}% naive historical spend",
+            delta_color="off",
+        )
+        st.caption(
+            f"Holdout revenue: predicted R$ {holdout_clv.get('predicted_holdout_revenue_brl', 0):,.0f} "
+            f"vs R$ {holdout_clv.get('actual_holdout_revenue_brl', 0):,.0f} actual "
+            f"(freq-spend correlation r = {holdout_clv.get('freq_monetary_corr', 0):.4f})."
+        )
+
+    st.divider()
+    st.subheader("Monthly repeat retention across mature cohorts (>= 100 buyers)")
+    cohort_df = data["cohort_retention"]
+    mature = cohort_df[(cohort_df["cohort_size"] >= 100) & (cohort_df["period_number"] <= 6)]
+    cohort_pivot = (
+        mature.pivot(index="cohort_month", columns="period_number", values="retention_pct")
+        .tail(10)
+        .rename(columns={i: f"M+{i}" for i in range(7)})
+    )
+    st.dataframe(
+        cohort_pivot,
+        width="stretch",
+        height=310,
+        column_config={
+            f"M+{i}": st.column_config.NumberColumn(format="%.2f%%")
+            for i in range(7)
+        },
+        alt="Full-width monthly retention table from month 0 to month 6 for cohorts with at least 100 buyers",
+    )
 
 with tab2:
     test_m = risk_m.get("holdout_test_metrics", {})
     comp_m = risk_m.get("model_comparison_val", {})
-    st.info(
-        "Every new order is scored at checkout before shipping. Operations teams focus only on elevated-risk orders "
-        f"instead of inspecting all {risk_m.get('temporal_splits', {}).get('test_rows', 0):,} orders manually."
+    test_df = data["test_risk"]
+
+    st.markdown(
+        f"Orders are scored before dispatch so operations teams focus only on elevated-risk shipments instead of auditing all "
+        f"**{risk_m.get('temporal_splits', {}).get('test_rows', 0):,}** orders manually."
     )
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric(
+    r1, r2, r3, r4 = st.columns(4)
+    r1.metric(
         "Deployed model",
         comp_m.get("winner", "LightGBM"),
         "Selected on validation PR-AUC",
         delta_color="off",
         border=True,
     )
-    k2.metric(
+    r2.metric(
         "Top-10% risk lift",
         f"{test_m.get('lift_at_top_10_pct', 0):.2f}x",
         f"vs {100 * test_m.get('base_bad_review_rate', 0):.2f}% base bad-review rate",
         delta_color="off",
         border=True,
     )
-    k3.metric(
+    r3.metric(
         "Out-of-time ROC-AUC",
         f"{test_m.get('roc_auc', 0):.4f}",
         f"PR-AUC {test_m.get('pr_auc', 0):.4f} (Test >= 2018-05)",
         delta_color="off",
         border=True,
     )
-    k4.metric(
-        "Probability calibration (ECE)",
+    r4.metric(
+        "Calibration error (ECE)",
         f"{test_m.get('ece_calibrated', 0):.4f}",
-        "Lower error improves ROI accuracy",
+        "Accurate risk probabilities for ROI",
         delta_color="off",
         border=True,
     )
 
-    c_shap, c_orders = st.columns([0.95, 1.25])
-    with c_shap:
-        with st.container(border=True):
-            st.subheader("Top pre-dispatch risk drivers")
-            shap_df = data["global_shap"].head(10).sort_values("mean_abs_shap", ascending=True).copy()
-            shap_df["mean_abs_shap"] = shap_df["mean_abs_shap"].round(4)
+    st.subheader("Pre-dispatch order triage queue")
+    f_col1, f_col2, f_col3 = st.columns([2.2, 1.0, 1.2], vertical_alignment="bottom")
+    with f_col1:
+        zone_filter = st.segmented_control(
+            "Intervention tier",
+            [
+                "All",
+                "Zone 2: Voucher + Priority Logistics",
+                "Zone 1: Proactive CS Alert",
+                "Zone 0: No Action",
+            ],
+            default="Zone 2: Voucher + Priority Logistics",
+            key="risk_zone_filter",
+        )
+    with f_col2:
+        state_opts = ["All states"] + sorted(test_df["customer_state"].dropna().unique().tolist())
+        state_filter = st.selectbox("Customer state", state_opts, index=0, key="risk_state_filter")
+    with f_col3:
+        min_val = st.slider("Min order value (BRL)", 0, 1000, 0, 50, key="risk_min_val")
+
+    filtered = test_df.copy()
+    if zone_filter not in (None, "All"):
+        filtered = filtered[filtered["intervention_action"] == zone_filter]
+    if state_filter != "All states":
+        filtered = filtered[filtered["customer_state"] == state_filter]
+    if min_val > 0:
+        filtered = filtered[filtered["total_payment_value"] >= min_val]
+
+    sample_df = filtered.sort_values("pred_prob_calibrated", ascending=False).head(80).copy()
+    sample_df["order_short"] = sample_df["order_id"].map(_short_id)
+    sample_df["risk_pct"] = 100.0 * sample_df["pred_prob_calibrated"]
+    sample_df["main_driver"] = sample_df["top5_shap_reasons"].str.split(" | ").str[0]
+
+    if sample_df.empty:
+        st.warning("No orders match the current tier, state, and minimum value filters. Lower the minimum value or switch tiers.")
+    else:
+        st.dataframe(
+            sample_df[
+                [
+                    "order_short",
+                    "primary_category_en",
+                    "customer_state",
+                    "total_payment_value",
+                    "risk_pct",
+                    "intervention_action",
+                    "main_driver",
+                ]
+            ],
+            width="stretch",
+            height=300,
+            hide_index=True,
+            column_config={
+                "order_short": st.column_config.TextColumn("Order ID"),
+                "primary_category_en": st.column_config.TextColumn("Category"),
+                "customer_state": st.column_config.TextColumn("State", width="small"),
+                "total_payment_value": st.column_config.NumberColumn("Order Value", format="R$ %.2f"),
+                "risk_pct": st.column_config.NumberColumn("Bad-Review Risk", format="%.1f%%"),
+                "intervention_action": st.column_config.TextColumn("Recommended Action"),
+                "main_driver": st.column_config.TextColumn("Primary Risk Driver"),
+            },
+            alt="Full-width triage table of high-risk orders prior to dispatch",
+        )
+
+    st.divider()
+    ex_left, ex_right = st.columns([1.05, 0.95], gap="large")
+    with ex_left:
+        st.subheader("Global pre-dispatch risk drivers")
+        shap_df = data["global_shap"].head(8).sort_values("mean_abs_shap", ascending=True).copy()
+        shap_df["mean_abs_shap"] = shap_df["mean_abs_shap"].round(4)
+        st.echarts_chart(
+            {
+                "tooltip": {"trigger": "axis"},
+                "grid": {"left": 8, "right": 28, "top": 12, "bottom": 12, "containLabel": True},
+                "dataset": {"source": shap_df[["label", "mean_abs_shap"]]},
+                "xAxis": {"type": "value", "name": "Mean |SHAP|", "axisLabel": {"fontSize": 12}},
+                "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
+                "series": [{"type": "bar", "encode": {"x": "mean_abs_shap", "y": "label"}}],
+            },
+            height=330,
+            alt="Top 8 pre-dispatch features ranked by global mean absolute SHAP impact",
+        )
+    with ex_right:
+        st.subheader("Inspect a single order's SHAP explanation")
+        inspect_pool = (
+            sample_df if not sample_df.empty else test_df.sort_values("pred_prob_calibrated", ascending=False).head(30)
+        )
+        order_options = inspect_pool["order_id"].head(25).tolist()
+        selected_oid = st.selectbox(
+            "Select order ID from queue",
+            order_options,
+            format_func=lambda oid: f"{_short_id(oid)} ({100 * float(inspect_pool.loc[inspect_pool['order_id'] == oid, 'pred_prob_calibrated'].iloc[0]):.1f}% risk)",
+            key="shap_inspect_order",
+        )
+        ord_row = inspect_pool[inspect_pool["order_id"] == selected_oid].iloc[0]
+        st.caption(
+            f"Category: {ord_row['primary_category_en']} | State: {ord_row['customer_state']} | "
+            f"Value: R$ {ord_row['total_payment_value']:,.2f} | Action: {ord_row['intervention_action']}"
+        )
+        parsed_shap = _parse_shap_reasons(str(ord_row["top5_shap_reasons"]))
+        if not parsed_shap.empty:
+            parsed_shap = parsed_shap.sort_values("shap_impact", key=lambda s: s.abs(), ascending=True)
             st.echarts_chart(
                 {
                     "tooltip": {"trigger": "axis"},
-                    "grid": {"left": 10, "right": 28, "top": 12, "bottom": 12, "containLabel": True},
-                    "dataset": {"source": shap_df[["label", "mean_abs_shap"]]},
-                    "xAxis": {"type": "value", "name": "Mean |SHAP|"},
-                    "yAxis": {"type": "category"},
+                    "grid": {"left": 8, "right": 28, "top": 12, "bottom": 12, "containLabel": True},
+                    "xAxis": {"type": "value", "name": "SHAP log-odds", "axisLabel": {"fontSize": 12}},
+                    "yAxis": {"type": "category", "data": parsed_shap["driver"].tolist(), "axisLabel": {"fontSize": 12}},
                     "series": [
                         {
                             "type": "bar",
-                            "encode": {"x": "mean_abs_shap", "y": "label"},
+                            "data": [
+                                {
+                                    "value": float(v),
+                                    "itemStyle": {"color": "#B91C1C" if v > 0 else "#0F766E"},
+                                }
+                                for v in parsed_shap["shap_impact"].tolist()
+                            ],
                         }
                     ],
                 },
-                height=390,
-                alt="Top 10 pre-dispatch features driving bad-review predictions",
+                height=245,
+                alt="Top 5 SHAP contributors for the selected order showing risk-increasing factors in crimson and protective factors in teal",
             )
-    with c_orders:
-        with st.container(border=True):
-            st.subheader("High-risk order triage queue")
-            test_df = data["test_risk"]
-            zone_filter = st.segmented_control(
-                "Intervention tier",
-                [
-                    "All",
-                    "Zone 2: Voucher + Priority Logistics",
-                    "Zone 1: Proactive CS Alert",
-                    "Zone 0: No Action",
-                ],
-                default="Zone 2: Voucher + Priority Logistics",
-                key="risk_zone_filter",
-            )
-            filtered = (
-                test_df
-                if zone_filter in (None, "All")
-                else test_df[test_df["intervention_action"] == zone_filter]
-            )
-            sample_df = filtered.sort_values("pred_prob_calibrated", ascending=False).head(75).copy()
-            sample_df["order_short"] = sample_df["order_id"].map(_short_id)
-            sample_df["risk_pct"] = 100.0 * sample_df["pred_prob_calibrated"]
-            sample_df["main_driver"] = sample_df["top5_shap_reasons"].str.split(" | ").str[0]
-
-            if sample_df.empty:
-                st.warning("No orders match the selected intervention tier.")
-            else:
-                st.dataframe(
-                    sample_df[
-                        [
-                            "order_short",
-                            "primary_category_en",
-                            "customer_state",
-                            "total_payment_value",
-                            "risk_pct",
-                            "intervention_action",
-                            "main_driver",
-                        ]
-                    ],
-                    width="stretch",
-                    height=330,
-                    hide_index=True,
-                    column_config={
-                        "order_short": st.column_config.TextColumn("Order ID"),
-                        "primary_category_en": st.column_config.TextColumn("Category"),
-                        "customer_state": st.column_config.TextColumn("State", width="small"),
-                        "total_payment_value": st.column_config.NumberColumn("Order Value", format="R$ %.2f"),
-                        "risk_pct": st.column_config.NumberColumn("Bad-Review Risk", format="%.1f%%"),
-                        "intervention_action": st.column_config.TextColumn("Recommended Action"),
-                        "main_driver": st.column_config.TextColumn("Top Risk Driver"),
-                    },
-                    alt="Highest-risk holdout orders showing value, calibrated risk probability, recommended action, and primary SHAP driver",
-                )
 
 with tab3:
     rc_df = pd.DataFrame(nlp_m.get("root_cause_breakdown", []))
     top_rc = rc_df.iloc[0] if not rc_df.empty else {}
-    st.info(
-        f"Across {nlp_m.get('total_bad_reviews_all', 0):,} orders rated 1-2 stars (R$ {nlp_m.get('total_revenue_at_risk_all_brl', 0):,.0f} total value), "
-        f"{top_rc.get('root_cause', 'Late Delivery')} accounts for {top_rc.get('revenue_at_risk_share_pct', 0):.1f}% of commented revenue at risk."
+    st.markdown(
+        f"**{nlp_m.get('total_bad_reviews_all', 0):,}** orders rated 1-2 stars expose "
+        f"**R$ {nlp_m.get('total_revenue_at_risk_all_brl', 0):,.0f}** in revenue at risk. "
+        f"**{top_rc.get('root_cause', 'Late Delivery')}** drives **{top_rc.get('revenue_at_risk_share_pct', 0):.1f}%** of written complaint exposure."
     )
 
-    c_nlp1, c_nlp2 = st.columns([1.15, 0.85])
-    with c_nlp1:
-        with st.container(border=True):
-            st.subheader("1-2 star revenue at risk by complaint root cause")
-            if not rc_df.empty:
-                plot_rc = rc_df.sort_values("revenue_at_risk_brl", ascending=True).copy()
-                plot_rc["rev_k"] = (plot_rc["revenue_at_risk_brl"] / 1000.0).round(1)
-                st.echarts_chart(
-                    {
-                        "tooltip": {"trigger": "axis"},
-                        "grid": {"left": 10, "right": 36, "top": 12, "bottom": 12, "containLabel": True},
-                        "dataset": {"source": plot_rc[["root_cause", "rev_k"]]},
-                        "xAxis": {"type": "value", "name": "R$ (k)"},
-                        "yAxis": {"type": "category"},
-                        "series": [
-                            {
-                                "type": "bar",
-                                "itemStyle": {"color": "#B91C1C"},
-                                "encode": {"x": "rev_k", "y": "root_cause"},
-                            }
-                        ],
-                    },
-                    height=330,
-                    alt="Horizontal bar chart of 1-2 star revenue at risk in thousands of BRL by complaint root cause",
-                )
-    with c_nlp2:
-        with st.container(border=True):
-            st.subheader("Test a Portuguese review live")
-            b1, b2, b3 = st.columns(3)
-            if b1.button("Late delivery", width="stretch"):
-                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Late delivery"]
-            if b2.button("Damaged item", width="stretch"):
-                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Damaged item"]
-            if b3.button("Positive review", width="stretch"):
-                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Positive review"]
+    view_mode = st.segmented_control(
+        "Group 1-2 star revenue at risk by",
+        ["By complaint cause", "By product category", "By customer state"],
+        default="By complaint cause",
+        key="nlp_view_mode",
+    )
 
-            sample_text = st.text_area(
-                "Portuguese customer comment",
-                height=96,
-                key="live_review_text",
-            )
-            score_opt = st.selectbox(
-                "Optional star rating",
-                [None, 1, 2, 3, 4, 5],
-                key="live_review_score",
-            )
-            nlp_bundle = load_nlp_bundle()
-            if not sample_text.strip():
-                st.caption("Enter a Portuguese review above or click a sample button to classify it.")
-            elif nlp_bundle is None:
-                st.error("NLP model bundle not found. Run `uv run python -m src.nlp.root_cause`.")
-            else:
-                res = analyze_review_text(sample_text, nlp_bundle, review_score=score_opt)
-                st.markdown(f"**Detected category:** {res['root_cause']}")
-                st.caption(
-                    f"Confidence: {res['confidence']:.0%} | Severity: {res['severity'].upper()} | "
-                    f"Matched keywords: {', '.join(res['matched_keywords']) or 'topic-weighted'}"
-                )
+    if view_mode == "By product category":
+        cat_agg = (
+            data["nlp_by_cat"]
+            .groupby("primary_category_en", as_index=False)["revenue_at_risk_brl"]
+            .sum()
+            .sort_values("revenue_at_risk_brl", ascending=False)
+            .head(10)
+            .sort_values("revenue_at_risk_brl", ascending=True)
+        )
+        cat_agg["rev_k"] = (cat_agg["revenue_at_risk_brl"] / 1000.0).round(1)
+        chart_df = cat_agg.rename(columns={"primary_category_en": "label"})
+        chart_alt = "Horizontal bar chart of top 10 product categories by 1-2 star revenue at risk"
+    elif view_mode == "By customer state":
+        st_agg = (
+            data["nlp_by_state"]
+            .groupby("customer_state", as_index=False)["revenue_at_risk_brl"]
+            .sum()
+            .sort_values("revenue_at_risk_brl", ascending=False)
+            .head(10)
+            .sort_values("revenue_at_risk_brl", ascending=True)
+        )
+        st_agg["rev_k"] = (st_agg["revenue_at_risk_brl"] / 1000.0).round(1)
+        chart_df = st_agg.rename(columns={"customer_state": "label"})
+        chart_alt = "Horizontal bar chart of top 10 Brazilian states by 1-2 star revenue at risk"
+    else:
+        rc_plot = rc_df.sort_values("revenue_at_risk_brl", ascending=True).copy()
+        rc_plot["rev_k"] = (rc_plot["revenue_at_risk_brl"] / 1000.0).round(1)
+        chart_df = rc_plot.rename(columns={"root_cause": "label"})
+        chart_alt = "Horizontal bar chart of Portuguese complaint root causes by 1-2 star revenue at risk"
 
-    with st.container(border=True):
-        st.subheader("Sellers with highest 1-2 star revenue at risk (min. 20 reviewed orders)")
+    st.echarts_chart(
+        {
+            "tooltip": {"trigger": "axis"},
+            "grid": {"left": 8, "right": 40, "top": 16, "bottom": 12, "containLabel": True},
+            "dataset": {"source": chart_df[["label", "rev_k"]]},
+            "xAxis": {"type": "value", "name": "R$ (k)", "axisLabel": {"fontSize": 12}},
+            "yAxis": {"type": "category", "axisLabel": {"fontSize": 13}},
+            "series": [
+                {
+                    "type": "bar",
+                    "itemStyle": {"color": "#B91C1C"},
+                    "encode": {"x": "rev_k", "y": "label"},
+                }
+            ],
+        },
+        height=330,
+        alt=chart_alt,
+    )
+
+    st.divider()
+    col_sel, col_live = st.columns([1.25, 0.85], gap="large")
+    with col_sel:
+        st.subheader("Seller watchlist (>= 20 reviewed orders)")
         sellers_df = data["worst_sellers"].head(15).copy()
         sellers_df["seller_short"] = sellers_df["primary_seller_id"].map(_short_id)
         st.dataframe(
@@ -406,39 +487,65 @@ with tab3:
                     "total_orders",
                     "bad_orders",
                     "bad_review_rate_pct",
-                    "total_revenue_brl",
                     "rev_at_risk_brl",
                     "top_root_cause",
                 ]
             ],
             width="stretch",
+            height=330,
             hide_index=True,
             column_config={
                 "seller_short": st.column_config.TextColumn("Seller ID"),
                 "total_orders": st.column_config.NumberColumn("Orders", format="%d"),
-                "bad_orders": st.column_config.NumberColumn("1-2 Star Orders", format="%d"),
-                "bad_review_rate_pct": st.column_config.NumberColumn("Bad-Review Rate", format="%.1f%%"),
-                "total_revenue_brl": st.column_config.NumberColumn("Total Revenue", format="R$ %.0f"),
+                "bad_orders": st.column_config.NumberColumn("1-2 Star", format="%d"),
+                "bad_review_rate_pct": st.column_config.NumberColumn("Bad Rate", format="%.1f%%"),
                 "rev_at_risk_brl": st.column_config.NumberColumn("Revenue at Risk", format="R$ %.0f"),
-                "top_root_cause": st.column_config.TextColumn("Primary Complaint Cause"),
+                "top_root_cause": st.column_config.TextColumn("Primary Cause"),
             },
             alt="Top 15 sellers with at least 20 reviewed orders ranked by 1-2 star revenue at risk",
         )
+    with col_live:
+        with st.container(border=True):
+            st.subheader("Classify a Portuguese review")
+            b1, b2, b3 = st.columns(3)
+            if b1.button("Late delivery", width="stretch"):
+                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Late delivery"]
+            if b2.button("Damaged item", width="stretch"):
+                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Damaged item"]
+            if b3.button("Positive review", width="stretch"):
+                st.session_state.live_review_text, st.session_state.live_review_score = SAMPLE_REVIEWS["Positive review"]
+
+            sample_text = st.text_area("Portuguese customer comment", height=96, key="live_review_text")
+            score_opt = st.selectbox("Optional star rating", [None, 1, 2, 3, 4, 5], key="live_review_score")
+            nlp_bundle = load_nlp_bundle()
+            if not sample_text.strip():
+                st.caption("Enter a Portuguese review or pick a sample above to classify it.")
+            elif nlp_bundle is None:
+                st.error("NLP model bundle missing. Run `uv run python -m src.nlp.root_cause`.")
+            else:
+                res = analyze_review_text(sample_text, nlp_bundle, review_score=score_opt)
+                st.markdown(f"**Detected category:** {res['root_cause']}")
+                st.caption(
+                    f"Confidence: {res['confidence']:.0%} | Severity: {res['severity'].upper()} | "
+                    f"Keywords: {', '.join(res['matched_keywords']) or 'topic-weighted'}"
+                )
 
 with tab4:
     test_df = data["test_risk"]
     default_params = cfg["intervention"]
     opt_t = interv_m.get("optimized_thresholds", {})
     rand_m = interv_m.get("random_baseline_test", {})
+    locked_m = interv_m.get("holdout_test_policy", {})
 
-    st.info(
-        "Simulate the 3-tier operational policy on real out-of-sample test orders (>= 2018-05): "
-        "Zone 0 skips low-risk orders, Zone 1 sends a low-cost CS alert, and Zone 2 applies a voucher plus priority shipping."
+    st.markdown(
+        "Adjust thresholds and unit costs on the left to test how proactive outreach affects **out-of-sample net savings** "
+        "across real holdout orders (>= 2018-05)."
     )
 
-    col_ctrl, col_sim = st.columns([0.85, 1.35])
+    col_ctrl, col_sim = st.columns([0.82, 1.38], gap="large")
     with col_ctrl:
         with st.container(border=True):
+            st.markdown("**Policy controls**")
             t_low = st.slider(
                 "Zone 1 risk cutoff (CS alert)",
                 0.05,
@@ -472,7 +579,7 @@ with tab4:
                 key="sim_m1",
             )
             c2_cost = st.slider(
-                "Zone 2 voucher + logistics cost (BRL)",
+                "Zone 2 voucher + priority cost (BRL)",
                 5.0,
                 40.0,
                 float(default_params["zone2_voucher_logistics_cost_brl"]),
@@ -486,6 +593,12 @@ with tab4:
                 float(default_params["zone2_mitigation_rate"]),
                 0.01,
                 key="sim_m2",
+            )
+            st.button(
+                "Reset to optimal defaults",
+                on_click=_reset_simulator,
+                args=(opt_t, default_params),
+                width="stretch",
             )
 
     sim_params = dict(default_params)
@@ -504,61 +617,73 @@ with tab4:
     )
 
     with col_sim:
-        r1, r2, r3 = st.columns(3)
-        r1.metric(
+        m1, m2, m3 = st.columns(3)
+        m1.metric(
             "Realized net savings",
             f"R$ {sim_res['realized_net_benefit_brl']:,.0f}",
             f"ROI {sim_res['realized_roi_pct']:.1f}%",
             delta_color="normal" if sim_res["realized_net_benefit_brl"] >= 0 else "inverse",
             border=True,
         )
-        r2.metric(
+        m2.metric(
             "Intervention cost",
             f"R$ {sim_res['intervention_cost_brl']:,.0f}",
             f"{sim_res['total_intervened_share_pct']:.1f}% of orders",
             delta_color="off",
             border=True,
         )
-        r3.metric(
-            "Zone 1 / Zone 2 split",
+        m3.metric(
+            "Zone 1 / Zone 2 orders",
             f"{sim_res['zone1_cs_alert_count']:,} / {sim_res['zone2_voucher_priority_count']:,}",
             f"Of {sim_res['n_orders']:,} test orders",
             delta_color="off",
             border=True,
         )
 
-        st.caption(
-            f"Benchmark: spending the exact same intervention volume randomly loses R$ {abs(rand_m.get('realized_net_benefit_brl', 0)):,.2f} "
-            f"({rand_m.get('realized_roi_pct', 0):.1f}% ROI)."
+        st.subheader("Live policy comparison vs random targeting")
+        comp_rows = [
+            ("Your policy (realized)", float(sim_res["realized_net_benefit_brl"]), "#0F766E" if sim_res["realized_net_benefit_brl"] >= 0 else "#B91C1C"),
+            ("Your policy (expected)", float(sim_res["expected_net_benefit_brl"]), "#475569"),
+            ("Locked optimal", float(locked_m.get("realized_net_benefit_brl", 0)), "#94A3B8"),
+            ("Random targeting", float(rand_m.get("realized_net_benefit_brl", 0)), "#B91C1C"),
+        ]
+        st.echarts_chart(
+            {
+                "tooltip": {"trigger": "axis"},
+                "grid": {"left": 8, "right": 24, "top": 20, "bottom": 12, "containLabel": True},
+                "xAxis": {
+                    "type": "category",
+                    "data": [r[0] for r in comp_rows],
+                    "axisLabel": {"fontSize": 12},
+                },
+                "yAxis": {"type": "value", "name": "Net BRL", "axisLabel": {"fontSize": 12}},
+                "series": [
+                    {
+                        "type": "bar",
+                        "barMaxWidth": 64,
+                        "data": [
+                            {"value": round(r[1], 2), "itemStyle": {"color": r[2]}}
+                            for r in comp_rows
+                        ],
+                    }
+                ],
+            },
+            height=300,
+            alt="Live bar chart comparing your simulated policy net benefit against locked optimal and random targeting",
         )
 
-        sens_df = pd.DataFrame(interv_m.get("sensitivity_scenarios", []))
-        if not sens_df.empty:
-            sens_plot = sens_df.copy()
-            sens_plot["short_scenario"] = ["Conservative", "Base Case", "Optimistic"]
-            with st.container(border=True):
-                st.markdown("**Net benefit across uplift and cost scenarios (locked optimal thresholds)**")
-                st.echarts_chart(
-                    {
-                        "legend": {"top": 0},
-                        "tooltip": {"trigger": "axis"},
-                        "grid": {"left": 10, "right": 20, "top": 36, "bottom": 12, "containLabel": True},
-                        "dataset": {
-                            "source": sens_plot[
-                                [
-                                    "short_scenario",
-                                    "realized_net_benefit_brl",
-                                    "expected_net_benefit_brl",
-                                ]
-                            ]
-                        },
-                        "xAxis": {"type": "category"},
-                        "yAxis": {"type": "value", "name": "BRL"},
-                        "series": [
-                            {"type": "bar", "name": "Realized Net (BRL)"},
-                            {"type": "bar", "name": "Expected Net (BRL)"},
-                        ],
+        with st.expander("Sensitivity table across conservative and optimistic assumptions"):
+            sens_df = pd.DataFrame(interv_m.get("sensitivity_scenarios", []))
+            if not sens_df.empty:
+                st.dataframe(
+                    sens_df,
+                    width="stretch",
+                    hide_index=True,
+                    column_config={
+                        "scenario": st.column_config.TextColumn("Scenario"),
+                        "expected_net_benefit_brl": st.column_config.NumberColumn("Expected Net", format="R$ %.2f"),
+                        "realized_net_benefit_brl": st.column_config.NumberColumn("Realized Net", format="R$ %.2f"),
+                        "realized_roi_pct": st.column_config.NumberColumn("Realized ROI", format="%.2f%%"),
                     },
-                    height=280,
-                    alt="Grouped bar chart showing realized and expected net benefit across conservative, base case, and optimistic scenarios",
+                    alt="Sensitivity analysis table showing expected net benefit, realized net benefit, and ROI across scenarios",
                 )

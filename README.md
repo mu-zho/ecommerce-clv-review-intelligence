@@ -32,7 +32,8 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 2. Customer Retention, RFM & Probabilistic CLV
 
-![RFM and Cohort Overview](reports/figures/rfm_clv_overview.png)
+![RFM Revenue Share](reports/figures/rfm_revenue_share.png)
+![CLV Decile Lift](reports/figures/clv_decile_lift.png)
 
 | RFM Segment | Buyers (Share) | Realized Revenue (Share) | Avg Spend | Avg Orders |
 |---|---:|---:|---:|---:|
@@ -50,7 +51,8 @@ End-to-end analytics, machine learning, and decision simulation system built on 
 
 ## 3. Pre-Dispatch Bad-Review Risk & SHAP Explainability
 
-![Risk Model Performance](reports/figures/risk_model_performance.png)
+![Risk Calibration](reports/figures/risk_calibration.png)
+![Top SHAP Risk Drivers](reports/figures/shap_global_drivers.png)
 
 - **Model Benchmark (Validation PR-AUC)**: LightGBM (**0.3095** PR-AUC, **0.6537** ROC-AUC) outperformed XGBoost (**0.3054** PR-AUC, **0.6499** ROC-AUC).
 - **Holdout Test (`>= 2018-05-01`)**: ROC-AUC **0.6391**, PR-AUC **0.2429** (base rate 11.25%), Lift@Top10% **2.49x**, Lift@Top20% **1.88x**, Calibrated ECE **0.02985** (Brier **0.09568**).
@@ -87,7 +89,8 @@ Across **42,229** commented reviews (42.8% text coverage), TF-IDF + NMF topic mo
 
 ## 5. Proactive 3-Zone Intervention ROI
 
-![Intervention ROI](reports/figures/intervention_roi_curve.png)
+![Intervention ROI Comparison](reports/figures/intervention_roi_comparison.png)
+![Intervention Sensitivity](reports/figures/intervention_sensitivity.png)
 
 Thresholds optimized strictly on Validation (`t_low = 0.1961`, `t_high = 0.4834`) under a 25% operational intervention cap:
 
@@ -122,7 +125,7 @@ uv run ruff check .
 uv run pytest -v
 ```
 
-- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 9-slide editorial consulting case study deck
+- [`docs/Ecommerce_CLV_Review_Case_Study.pdf`](docs/Ecommerce_CLV_Review_Case_Study.pdf): 11-slide large-type editorial consulting case study deck
 - [`reports/metrics_summary.json`](reports/metrics_summary.json): Single source of truth for all metrics
 - [`reports/evidently_drift_report.html`](reports/evidently_drift_report.html): Evidently AI temporal drift audit (Train vs Holdout)
 - [`src/api/main.py`](src/api/main.py): FastAPI service (`/health`, `/model-info`, `/predict-order-risk`, `/analyze-review`)
