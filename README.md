@@ -67,14 +67,34 @@ All marts, model metrics, and sensitivity outputs flow into [`reports/metrics_su
 
 ## Key Engineering Decisions
 
-- **Pandera Contracts & Star-Schema Deduplication ([`src/data/validate.py`](src/data/validate.py), [`src/features/build_star_schema.py`](src/features/build_star_schema.py)):** All 8 core tables pass Pandera schema checks. Geolocation (`1,000,163` raw rows) filters `42` out-of-Brazil outliers and collapses to `19,010` unique zip median coordinates; `551` duplicate multi-review records deduplicate to 1 review per `order_id`.
-- **True Buyer Key & Probabilistic CLV ([`src/models/clv_engine.py`](src/models/clv_engine.py)):** RFM cohorts and BG-NBD + Gamma-Gamma models aggregate strictly on `customer_unique_id` (`96,096` unique buyers) rather than order-level `customer_id` (`99,441`). Using daily shopping-occasion framing (`freq='D'`), `freq_monetary_corr = -0.0002` holds and Top-10% CLV captures `21.39%` of 6-month holdout revenue (`792.6` predicted vs `721` actual orders).
-- **Pre-Dispatch Temporal & As-Of Anti-Leakage ([`src/models/risk_model.py`](src/models/risk_model.py)):** Enforces a strict 3-way split (Train `< 2018-03-01`: `58,911`, Val: `14,031`, Holdout `>= 2018-05-01`: `25,731`) across all `98,673` reviewed orders (avoiding delivered-only survivorship bias). Seller historical late and bad-review rates use only prior outcomes observable before `order_purchase_timestamp` (`COALESCE(delivered_ts, estimated_ts) < purchase_ts` and `review_answer_ts < purchase_ts`) with Train-only Bayesian smoothing.
-- **Portuguese NMF Root-Cause & Temporal Drift ([`src/nlp/root_cause.py`](src/nlp/root_cause.py), [`src/monitoring/drift_report.py`](src/monitoring/drift_report.py)):** TF-IDF + NMF across `42,229` commented reviews (`42.8%` text coverage) attributes `91.46%` of written 1-2 star revenue at risk (`R$ 1,976,923.17`) to Late Delivery (`SP`: `R$ 699,653.62`, `bed_bath_table`: `R$ 179,619.01`). Evidently AI detects `7 of 19` (`36.84%`) drifted features between Train and Holdout.
+### 1. Pandera Contracts & Star-Schema Deduplication
+
+All 8 core tables pass Pandera schema checks ([`src/data/validate.py`](src/data/validate.py), [`src/features/build_star_schema.py`](src/features/build_star_schema.py)). Geolocation (`1,000,163` raw rows) filters `42` out-of-Brazil outliers and collapses to `19,010` unique zip median coordinates; `551` duplicate multi-review records deduplicate to 1 review per `order_id`.
+
+### 2. True Buyer Key & Probabilistic CLV
+
+RFM cohorts and BG-NBD + Gamma-Gamma models aggregate strictly on `customer_unique_id` (`96,096` unique buyers) rather than order-level `customer_id` (`99,441`) ([`src/models/clv_engine.py`](src/models/clv_engine.py)). Using daily shopping-occasion framing (`freq='D'`), `freq_monetary_corr = -0.0002` holds and Top-10% CLV captures `21.39%` of 6-month holdout revenue (`792.6` predicted vs `721` actual orders).
+
+<p>
+  <img src="reports/figures/rfm_revenue_share.png" width="49%" alt="RFM Customer Segment Revenue Share" />
+  <img src="reports/figures/clv_decile_lift.png" width="49%" alt="BG-NBD and Gamma-Gamma CLV Decile Lift" />
+</p>
+
+### 3. Pre-Dispatch Temporal & As-Of Anti-Leakage
+
+Enforces a strict 3-way split (Train `< 2018-03-01`: `58,911`, Val: `14,031`, Holdout `>= 2018-05-01`: `25,731`) across all `98,673` reviewed orders (avoiding delivered-only survivorship bias) ([`src/models/risk_model.py`](src/models/risk_model.py)). Seller historical late and bad-review rates use only prior outcomes observable before `order_purchase_timestamp` (`COALESCE(delivered_ts, estimated_ts) < purchase_ts` and `review_answer_ts < purchase_ts`) with Train-only Bayesian smoothing.
 
 <p>
   <img src="reports/figures/risk_calibration.png" width="49%" alt="Risk Model Calibration Curve" />
   <img src="reports/figures/shap_global_drivers.png" width="49%" alt="Top Pre-Dispatch SHAP Risk Drivers" />
+</p>
+
+### 4. Portuguese NMF Root-Cause & Temporal Drift
+
+TF-IDF + NMF across `42,229` commented reviews (`42.8%` text coverage) attributes `91.46%` of written 1-2 star revenue at risk (`R$ 1,976,923.17`) to Late Delivery (`SP`: `R$ 699,653.62`, `bed_bath_table`: `R$ 179,619.01`) ([`src/nlp/root_cause.py`](src/nlp/root_cause.py), [`src/monitoring/drift_report.py`](src/monitoring/drift_report.py)). Evidently AI detects `7 of 19` (`36.84%`) drifted features between Train and Holdout.
+
+<p align="center">
+  <img src="reports/figures/temporal_drift_summary.png" width="72%" alt="Evidently AI Temporal Feature Drift Summary" />
 </p>
 
 ---
