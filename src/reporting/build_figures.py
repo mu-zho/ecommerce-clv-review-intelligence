@@ -84,7 +84,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
 
     paths: dict[str, Path] = {}
 
-    # 1. RFM Revenue Share vs Buyer Share
+    # RFM revenue share vs. buyer share
     fig, ax = plt.subplots(figsize=FIG_SIZE, dpi=FIG_DPI)
     seg_df = pd.DataFrame(metrics["clv"]["rfm_segments"]).sort_values("revenue_share_pct", ascending=True)
     y_pos = np.arange(len(seg_df))
@@ -105,7 +105,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["rfm"] = p1
 
-    # 2. CLV Holdout Decile Capture Lift
+    # CLV Holdout decile capture lift
     eval_df = pd.read_parquet(proc / "clv_holdout_eval.parquet")
     hold_m = metrics["clv"]["holdout_validation"]
     fig, ax = plt.subplots(figsize=FIG_SIZE, dpi=FIG_DPI)
@@ -138,7 +138,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["clv_lift"] = p2
 
-    # 3. NLP Revenue-at-Risk
+    # NLP revenue-at-risk breakdown
     rc_df = pd.DataFrame(metrics["nlp"]["root_cause_breakdown"]).sort_values("revenue_at_risk_brl", ascending=True)
     short_rc_names = {
         "Late Delivery / Logistics Delay": "Late Delivery",
@@ -164,7 +164,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["nlp"] = p3
 
-    # 4. Risk Model Calibration Reliability Curve
+    # Risk model calibration curve
     test_risk = pd.read_parquet(proc / "test_risk_predictions.parquet")
     risk_m = metrics["risk_model"]
     prob_true, prob_pred = calibration_curve(
@@ -194,7 +194,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["risk_calib"] = p4
 
-    # 5. Global SHAP Drivers
+    # Global SHAP drivers
     shap_df = pd.read_parquet(proc / "global_shap_importance.parquet").head(8).sort_values("mean_abs_shap", ascending=True)
     short_shap_labels = {
         "Seller Historical Bad-Review Rate (As-Of)": "Seller Bad-Review Rate (As-Of)",
@@ -221,7 +221,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["shap"] = p5
 
-    # 6. Intervention ROI vs Random Targeting
+    # Intervention ROI vs. random targeting
     interv_m = metrics["intervention"]
     fig, ax = plt.subplots(figsize=FIG_SIZE, dpi=FIG_DPI)
     pol_labels = ["ML 3-Zone\n(Realized)", "ML 3-Zone\n(Expected)", "Random\n(Same Volume)"]
@@ -245,7 +245,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["roi"] = p6
 
-    # 7. Sensitivity Scenarios
+    # Sensitivity scenarios
     sens_df = pd.DataFrame(interv_m["sensitivity_scenarios"])
     fig, ax = plt.subplots(figsize=FIG_SIZE, dpi=FIG_DPI)
     xs = np.arange(len(sens_df))
@@ -266,7 +266,7 @@ def generate_figures(metrics: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     plt.close(fig)
     paths["sens"] = p7
 
-    # 8. Evidently Temporal Drift Summary
+    # Evidently temporal drift summary
     drift_df = pd.DataFrame(metrics["monitoring"]["column_drifts"]).head(8).sort_values("stat_value", ascending=True)
     fig, ax = plt.subplots(figsize=FIG_SIZE, dpi=FIG_DPI)
     bar_cols = [MPL_RED if d else MPL_GRAY for d in drift_df["drifted"]]
